@@ -1,57 +1,67 @@
 # AWS Identity and Access Management (IAM)
 
-AWS Identity and Access Management (IAM) is a foundational service that provides secure, fine-grained control over access to AWS services and resources. By defining permissions and policies, IAM ensures that users and applications only access what they are explicitly allowed to.
+## Note ôn thi DEA-C01
 
-## IAM Identities
+- **Role** cấp thông tin xác thực tạm thời. Trust policy xác định ai được assume role; permissions policy xác định role được làm gì. Với Glue/Lambda/EC2, cấp quyền cho execution role hoặc instance profile theo cơ chế dịch vụ.
+- **Đọc policy**: mặc định deny; explicit deny có ưu tiên. SCP và permissions boundary đặt trần quyền, không tự cấp quyền. Cross-account thường phải cấu hình quyền ở cả phía gọi lẫn phía tài nguyên/trust.
+- **Tự kiểm tra.** Glue đọc S3 bị AccessDenied dù đã allow `s3:GetObject`? Kiểm tra principal thực tế, đúng ARN/prefix, các lớp deny, bucket/endpoint policy và quyền `kms:Decrypt` nếu dữ liệu dùng SSE-KMS.
 
-### Users
+[Policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html) · [IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)
 
-- Represent individuals or applications that need long-term credentials.
-- Typically configured with **access keys** for API or CLI access.
+---
 
-### Groups
+AWS Identity and Access Management (IAM) là một dịch vụ nền tảng cung cấp khả năng kiểm soát chi tiết, an toàn đối với quyền truy cập vào các dịch vụ và tài nguyên AWS. Bằng cách xác định các quyền và chính sách, IAM đảm bảo rằng người dùng và ứng dụng chỉ truy cập những gì họ được phép rõ ràng.
 
-- Simplify permissions management by grouping users and assigning shared policies.
+## Danh tính IAM
 
-### Roles
+### Người dùng
 
-- Provide temporary security credentials.
-- Common use cases:
-  - **Service Roles**: Allow AWS services to perform actions on your behalf (e.g., Lambda accessing S3).
-  - **Cross-Account Roles**: Enable secure interactions between AWS accounts.
-  - **Instance Profiles**: Attach a role to an EC2 instance, granting it permissions to access AWS resources securely.
+- Đại diện cho các cá nhân hoặc ứng dụng cần thông tin xác thực dài hạn.
+- Thông thường cấu hình với **phím truy cập** để truy cập API hoặc CLI.
 
-### Service Roles
+### Nhóm
 
-- IAM roles used by AWS services (e.g., Lambda, EC2, RDS).
-- Limited to actions within your account.
-- Must be stored in **instance profiles** for use with Amazon EC2.
-- **Note**: Each instance profile can contain only one role, and this limit cannot be increased.
+- Đơn giản hóa việc quản lý quyền bằng cách nhóm người dùng và chỉ định chính sách chung.
 
-## IAM Policy Structure (JSON)
+### Vai trò
 
-IAM policies are JSON documents that contain statements defining permissions. Key fields include:
+- Cung cấp thông tin xác thực bảo mật tạm thời.
+- Các trường hợp sử dụng phổ biến:
+  - **Service Roles**: Cho phép các dịch vụ AWS thay mặt bạn thực hiện các hành động (ví dụ: Lambda truy cập S3).
+  - **Vai trò tài khoản chéo**: Cho phép tương tác an toàn giữa các tài khoản AWS.
+  - **Hồ sơ cá thể**: Đính kèm vai trò vào một phiên bản EC2, cấp cho nó quyền truy cập tài nguyên AWS một cách an toàn.
 
-1. **Version**:
-   - Specifies the policy language version. Default is `"2012-10-17"`.
-2. **Statement**:
-   - Contains one or more individual permissions.
+### Vai trò dịch vụ
 
-### Statement Fields
+- Các vai trò IAM được sử dụng bởi các dịch vụ AWS (ví dụ: Lambda, EC2, RDS).
+- Giới hạn các hành động trong tài khoản của bạn.
+- Phải được lưu trữ trong cấu hình **instance** để sử dụng với Amazon EC2.
+- **Note**: Mỗi hồ sơ phiên bản chỉ có thể chứa một vai trò và không thể tăng giới hạn này.
 
-- **Effect**:
-  - Specifies whether to `Allow` or `Deny` the action.
-- **Action**:
-  - Specifies the AWS service operations (e.g., `s3:PutObject`, `ec2:StartInstances`).
-  - Use `*` as a wildcard for all actions.
-- **Resource**:
-  - Specifies the resources the policy applies to (e.g., `arn:aws:s3:::my-bucket/*`).
-  - Use `*` for all resources.
-- **Condition** (Optional):
-  - Adds conditional logic (e.g., time-based restrictions, IP address limits).
-  - Example: `{ "IpAddress": { "aws:SourceIp": "203.0.113.0/24" } }`
+## Cấu trúc chính sách IAM (JSON)
 
-### Example Policy
+Chính sách IAM là tài liệu JSON chứa các câu lệnh xác định quyền. Các trường chính bao gồm:
+
+1. **Phiên bản**:
+   - Chỉ định phiên bản ngôn ngữ chính sách. Mặc định là `"2012-10-17"`.
+2. **Tuyên bố**:
+   - Chứa một hoặc nhiều quyền riêng lẻ.
+
+### Trường báo cáo
+
+- **Ehiệu ứng**:
+  - Chỉ định hành động là `Allow` hay `Deny`.
+- **Hành động**:
+  - Chỉ định các hoạt động dịch vụ AWS (ví dụ: `s3:PutObject`, `ec2:StartInstances`).
+  - Sử dụng `*` làm ký tự đại diện cho mọi hành động.
+- **Tài nguyên**:
+  - Chỉ định các tài nguyên mà chính sách áp dụng (ví dụ: `arn:aws:s3:::my-bucket/*`).
+  - Sử dụng `*` cho tất cả tài nguyên.
+- **Condition** (Tùy chọn):
+  - Thêm logic có điều kiện (ví dụ: hạn chế dựa trên thời gian, giới hạn địa chỉ IP).
+  - Ví dụ: `{ "IpAddress": { "aws:SourceIp": "203.0.113.0/24" } }`
+
+### Chính sách mẫu
 
 ```json
 {
@@ -71,101 +81,101 @@ IAM policies are JSON documents that contain statements defining permissions. Ke
 }
 ```
 
-## Access Control through Policies
+## Kiểm soát truy cập thông qua chính sách
 
-Policies define what actions are permitted or denied for IAM identities or AWS resources. AWS evaluates these policies when a principal (user, role, or service) makes a request.
+Chính sách xác định những hành động nào được phép hoặc từ chối đối với danh tính IAM hoặc tài nguyên AWS. AWS đánh giá các chính sách này khi chủ thể (người dùng, vai trò hoặc dịch vụ) đưa ra yêu cầu.
 
-### Types of Policies
+### Các loại chính sách
 
-1. **Identity-Based Policies**:
-   - Attach to users, groups, or roles.
-   - Enable granting permissions for multiple resources and services.
-2. **Resource-Based Policies**:
-   - Directly attach to resources like S3 buckets.
-   - Allow cross-account access.
-3. **Permissions Boundaries**:
-   - Define a maximum permission level for IAM users and roles (not groups).
-   - Effective permissions are the intersection of the permissions boundary and the attached policies.
-4. **Service Control Policies (SCPs)**:
-   - Apply at the organization or organizational unit (OU) level.
-   - Restrict actions for all accounts under an organization.
-   - SCPs override even the root user’s permissions in member accounts but do not impact service-linked roles.
-   - Example: Prevent creating or restoring backups in non-compliant AWS Regions to enforce geographical compliance.
-5. **Access Control Lists (ACLs)**:
-   - Provide network-layer permissions for resources such as S3 and VPCs.
-6. **Session Policies**:
-   - Temporary policies that apply to specific sessions.
+1. **ZChính sách dựa trên danh tính**:
+   - Đính kèm với người dùng, nhóm hoặc vai trò.
+   - Cho phép cấp quyền cho nhiều tài nguyên và dịch vụ.
+2. **Chính sách dựa trên tài nguyên**:
+   - Đính kèm trực tiếp vào các tài nguyên như bucket S3.
+   - Cho phép truy cập nhiều tài khoản.
+3. **Ranh giới quyền**:
+   - Xác định mức cấp phép tối đa cho người dùng và vai trò IAM (không phải nhóm).
+   - Các quyền có hiệu lực là sự giao thoa giữa ranh giới quyền và các chính sách kèm theo.
+4. **Chính sách kiểm soát dịch vụ (SCP)**:
+   - Áp dụng ở cấp tổ chức hoặc đơn vị tổ chức (OU).
+   - Hạn chế hành động đối với tất cả các tài khoản trong một tổ chức.
+   - SCP ghi đè ngay cả quyền của người dùng root trong tài khoản thành viên nhưng không ảnh hưởng đến vai trò liên kết dịch vụ.
+   - Ví dụ: Ngăn chặn việc tạo hoặc khôi phục bản sao lưu ở các Khu vực AWS không tuân thủ để thực thi tuân thủ về mặt địa lý.
+5. **Danh sách kiểm soát truy cập (ACL)**:
+   - Cung cấp quyền ở lớp mạng cho các tài nguyên như S3 và VPC.
+6. **Chính sách phiên**:
+   - Chính sách tạm thời áp dụng cho các phiên cụ thể.
 
-## IAM Database Authentication
+## Xác thực cơ sở dữ liệu IAM
 
-- Supported for **MySQL** and **PostgreSQL** on RDS.
-- Authenticate using IAM-generated tokens instead of static passwords.
-- Tokens:
-  - Generated using **AWS Signature Version 4**.
-  - Valid for 15 minutes, eliminating the need for long-term credential storage.
-- Managed externally, ensuring no user credentials are stored in the database.
+- Được hỗ trợ cho **MySQL** và ** PostgreSQL** trên RDS.
+- Xác thực bằng mã thông báo do IAM tạo thay vì mật khẩu tĩnh.
+- Mã thông báo:
+  - Được tạo bằng **AWS Phiên bản chữ ký 4**.
+  - Có hiệu lực trong 15 phút, loại bỏ nhu cầu lưu trữ thông tin xác thực dài hạn.
+- Được quản lý bên ngoài, đảm bảo không có thông tin xác thực người dùng nào được lưu trữ trong cơ sở dữ liệu.
 
-## IAM Credential Report and Access Analyzer
+## Trình phân tích truy cập và báo cáo thông tin xác thực IAM
 
-### Credential Report
+### Báo cáo thông tin xác thực
 
-- Provides a complete overview of all IAM users in your account.
-- Includes:
-  - Password status.
-  - Access key age.
-  - Multi-Factor Authentication (MFA) usage.
+- Cung cấp cái nhìn tổng quan đầy đủ về tất cả người dùng IAM trong tài khoản của bạn.
+- Bao gồm:
+  - Trạng thái mật khẩu.
+  - Tuổi khóa truy cập.
+  - Cách sử dụng Xác thực đa yếu tố (MFA).
 
-### Access Analyzer
+### Trình phân tích quyền truy cập
 
-- Helps identify unintended access to your resources.
-- Scans resource policies for vulnerabilities or misconfigurations.
-- Supports integration with AWS Organizations for centralized analysis.
+- Giúp xác định quyền truy cập ngoài ý muốn vào tài nguyên của bạn.
+- Quét các chính sách tài nguyên để tìm lỗ hổng hoặc cấu hình sai.
+- Hỗ trợ tích hợp với các tổ chức AWS để phân tích tập trung.
 
-## Restrictions and Unique Requirements
+## Hạn chế và yêu cầu duy nhất
 
-### Root User-Only Tasks
+### Nhiệm vụ chỉ dành cho người dùng gốc
 
-Some critical operations require root account access:
+Một số hoạt động quan trọng yêu cầu quyền truy cập tài khoản root:
 
-- Modifying the AWS account name, root password, or email address.
-- Changing AWS support plans.
-- Enabling MFA delete on S3 buckets.
-- Creating CloudFront key pairs.
-- Registering for AWS GovCloud.
+- Sửa đổi tên tài khoản AWS, mật khẩu gốc hoặc địa chỉ email.
+- Thay đổi gói hỗ trợ AWS.
+- Bật tính năng xóa MFA trên bucket S3.
+- Tạo cặp khóa CloudFront.
+- Đăng ký AWS GovCloud.
 
-### Availability Zone (AZ) IDs
+### ID vùng sẵn sàng (AZ)
 
-- AZ IDs ensure consistency across accounts:
-  - Example: `use2-az1` is a globally consistent identifier for an Availability Zone.
-- Useful for cross-account coordination where names like `us-west-2a` might vary.
+- ID AZ đảm bảo tính nhất quán giữa các tài khoản:
+  - Ví dụ: `use2-az1` là mã định danh nhất quán trên toàn cầu cho Vùng sẵn sàng.
+- Hữu ích cho việc phối hợp nhiều tài khoản trong đó các tên như `us-west-2a` có thể khác nhau.
 
-## Use Cases and Best Practices
+## Trường hợp sử dụng và thực tiễn tốt nhất
 
-### Use Cases
+### Trường hợp sử dụng
 
-1. **Temporary Access via Roles**:
-   - Attach roles to EC2 instances for secure, temporary access to resources like S3 or DynamoDB.
-2. **Database Access**:
-   - Use IAM authentication to manage access to RDS instances without passwords.
-3. **Enforce Compliance**:
-   - Leverage SCPs to ensure all accounts adhere to organizational security policies.
+1. **Truy cập tạm thời qua Roles**:
+   - Gắn các vai trò vào các phiên bản EC2 để có quyền truy cập tạm thời, an toàn vào các tài nguyên như S3 hoặc DynamoDB.
+2. **Truy cập cơ sở dữ liệu**:
+   - Sử dụng xác thực IAM để quản lý quyền truy cập vào các phiên bản RDS mà không cần mật khẩu.
+3. **EThực thi tuân thủ**:
+   - Tận dụng SCP để đảm bảo tất cả các tài khoản tuân thủ chính sách bảo mật của tổ chức.
 
-### Account Migration Between Organizations
+### Di chuyển tài khoản giữa các tổ chức
 
-- To migrate accounts:
-  1. Remove the member account from the old organization.
-  2. Send an invitation to the member account from the new organization.
-  3. Accept the invitation to the new organization.
+- Để di chuyển tài khoản:
+  1. Xóa tài khoản thành viên khỏi tổ chức cũ.
+  2. Gửi lời mời đến tài khoản thành viên từ tổ chức mới.
+  3. Chấp nhận lời mời đến tổ chức mới.
 
-### Best Practices
+### Thực tiễn tốt nhất
 
-1. **Follow the Principle of Least Privilege**:
-   - Grant only the permissions required to perform specific tasks.
-2. **Enable Multi-Factor Authentication (MFA)**:
-   - Mandatory for privileged users, especially root users.
-3. **Rotate Access Keys Regularly**:
-   - Minimize the risk of compromised credentials.
-4. **Centralize Governance with AWS Organizations**:
-   - Use SCPs to enforce policies across all accounts.
-5. **Audit Regularly**:
-   - Generate IAM Credential Reports and use Access Analyzer to identify and mitigate risks.
+1. **Tuân theo Nguyên tắc đặc quyền tối thiểu**:
+   - Chỉ cấp các quyền cần thiết để thực hiện các tác vụ cụ thể.
+2. **EKích hoạt xác thực đa yếu tố (MFA)**:
+   - Bắt buộc đối với người dùng có đặc quyền, đặc biệt là người dùng root.
+3. **Xoay khóa truy cập thường xuyên**:
+   - Giảm thiểu rủi ro về thông tin xác thực bị xâm phạm.
+4. **Tập trung hóa quản trị với các tổ chức AWS**:
+   - Sử dụng SCP để thực thi chính sách trên tất cả các tài khoản.
+5. **AKiểm tra thường xuyên**:
+   - Tạo Báo cáo thông tin xác thực IAM và sử dụng Trình phân tích truy cập để xác định và giảm thiểu rủi ro.

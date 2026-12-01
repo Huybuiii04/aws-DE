@@ -1,59 +1,69 @@
 # **Site-to-Site VPN vs AWS Direct Connect**
 
+## Note ôn thi DEA-C01
+
+- **Direct Connect** là đường kết nối riêng từ cơ sở doanh nghiệp tới AWS, phù hợp truyền dữ liệu lớn thường xuyên và cần độ ổn định hơn. **Site-to-Site VPN** mã hóa IPsec, có thể thiết lập nhanh qua internet.
+- **Tách yêu cầu kết nối và mã hóa**: Direct Connect không mặc định mã hóa dữ liệu đầu cuối. Dùng TLS, MACsec trên kết nối tương thích hoặc VPN/IPsec tùy nhu cầu. Thiết kế đường dự phòng khi yêu cầu HA.
+- **Tự kiểm tra.** Muốn sao chép dữ liệu on-prem sang AWS mỗi ngày với băng thông ổn định? Cân nhắc Direct Connect cho kết nối và DataSync/DMS cho lớp di chuyển dữ liệu phù hợp.
+
+[AWS Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html)
+
+---
+
 ## **Site-to-Site VPN**
 
-Amazon VPC offers a **Site-to-Site VPN** connection, which enables you to securely connect your on-premises network to your Amazon VPC over the internet. The connection is based on the **IPsec** protocol to provide encrypted communication between your on-premises network and AWS resources. Here are the key components:
+Amazon VPC cung cấp kết nối **Site-to-Site VPN**, cho phép bạn kết nối an toàn mạng tại chỗ với Amazon VPC qua internet. Kết nối dựa trên giao thức ** IPsec** để cung cấp liên lạc được mã hóa giữa mạng tại chỗ của bạn và tài nguyên AWS. Dưới đây là các thành phần chính:
 
-1. **Virtual Private Gateway (VGW)**: The endpoint on the AWS side of the VPN connection. It serves as the AWS counterpart to the Customer Gateway device.
+1. **Cổng riêng ảo (VGW)**: endpoint ở phía AWS của kết nối VPN. Nó đóng vai trò là đối tác AWS của thiết bị Cổng khách hàng.
 
-2. **VPN Connection**: A secure link between your on-premises network and your AWS VPCs. The connection utilizes two **VPN Tunnels** for high availability, ensuring that if one tunnel goes down, the other can still maintain the connection.
+2. Kết nối **VPN**: Liên kết an toàn giữa mạng tại chỗ và VPC AWS của bạn. Kết nối sử dụng hai Đường hầm ** VPN** để có tính sẵn sàng cao, đảm bảo rằng nếu một đường hầm bị hỏng thì đường hầm kia vẫn có thể duy trì kết nối.
 
-3. **VPN Tunnel**: An encrypted communication link where data is transferred between your on-premises network and AWS.
+3. **VPN Tunnel**: Một liên kết giao tiếp được mã hóa nơi dữ liệu được truyền giữa mạng tại chỗ của bạn và AWS.
 
-4. **Customer Gateway**: The AWS resource that holds the information about your on-premises **Customer Gateway Device**, which is typically a physical device or a software application on your side.
+4. **Customer Gateway**: Tài nguyên AWS chứa thông tin về ** Customer Gateway Device** tại chỗ của bạn, thường là thiết bị vật lý hoặc ứng dụng phần mềm bên phía bạn.
 
-In the case of multiple Site-to-Site VPN connections, AWS provides **VPN CloudHub**, allowing secure communication between different sites (e.g., remote offices) using a hub-and-spoke model. This model can be used for both primary and backup connectivity. This configuration is useful when you have multiple remote offices connected to AWS and want to facilitate communication between these sites without requiring a VPC.
+Trong trường hợp có nhiều kết nối Site-to-Site VPN, AWS cung cấp **VPN CloudHub**, cho phép liên lạc an toàn giữa các địa điểm khác nhau (ví dụ: văn phòng từ xa) bằng mô hình trung tâm và nan hoa. Mô hình này có thể được sử dụng cho cả kết nối chính và dự phòng. Cấu hình này hữu ích khi bạn có nhiều văn phòng từ xa được kết nối với AWS và muốn tạo điều kiện liên lạc giữa các địa điểm này mà không yêu cầu VPC.
 
-**Key Characteristics:**
+**Đặc điểm chính:**
 
-- Lower throughput and higher latency compared to AWS Direct Connect, as it depends on internet connections.
-- Performance may be affected by external factors like the internet service provider.
-- Can be set up quickly and is cost-effective compared to Direct Connect.
-- Suitable for environments with low to moderate bandwidth needs.
-- Can be used as a temporary solution or backup to other connectivity methods.
+- thông lượng thấp hơn và độ trễ cao hơn so với AWS Direct Connect, vì nó phụ thuộc vào kết nối internet.
+- Hiệu suất có thể bị ảnh hưởng bởi các yếu tố bên ngoài như nhà cung cấp dịch vụ internet.
+- Có thể thiết lập nhanh chóng và tiết kiệm chi phí so với Direct Connect.
+- Thích hợp cho môi trường có nhu cầu băng thông thấp đến trung bình.
+- Có thể được sử dụng như một giải pháp tạm thời hoặc sao lưu cho các phương thức kết nối khác.
 
 ## **AWS Direct Connect**
 
-**AWS Direct Connect** establishes a dedicated network connection between your on-premises data center and AWS, bypassing the public internet entirely. This allows for more consistent and reliable network performance, along with potentially lower network costs.
+**AWS Direct Connect** thiết lập kết nối mạng chuyên dụng giữa trung tâm dữ liệu tại chỗ của bạn và AWS, bỏ qua hoàn toàn Internet công cộng. Điều này cho phép hiệu suất mạng ổn định và đáng tin cậy hơn, cùng với chi phí mạng có thể thấp hơn.
 
-Key characteristics of **AWS Direct Connect**:
+Đặc điểm chính của **AWS Direct Connect**:
 
-- **Private Network Connection**: Unlike VPN, Direct Connect uses a private, dedicated link, which is ideal for applications that require high throughput or low latency.
-- **Higher Throughput & Lower Latency**: Direct Connect offers higher speeds, ranging from 50 Mbps to 100 Gbps, and provides a more stable and consistent network experience.
-- **No Encryption**: Direct Connect does not encrypt traffic by default. For encryption, you must use the appropriate encryption service, such as IPsec with VPN.
-- **Cost & Setup**: Direct Connect involves a higher upfront investment and can take over a month to set up.
-- **Combining with VPN**: You can combine **AWS Direct Connect** with Site-to-Site VPN for an encrypted, private connection. This solution offers reduced network costs, increased throughput, and improved reliability compared to internet-based VPN connections.
+- **Kết nối mạng riêng**: Không giống như VPN, Direct Connect sử dụng liên kết riêng, chuyên dụng, lý tưởng cho các ứng dụng yêu cầu thông lượng cao hoặc độ trễ thấp.
+- **thông lượng cao hơn và độ trễ thấp hơn**: Direct Connect cung cấp tốc độ cao hơn, từ 50 Mbps đến 100 Gbps, đồng thời mang lại trải nghiệm mạng ổn định và nhất quán hơn.
+- **Không mã hóa**: Direct Connect không mã hóa lưu lượng truy cập theo mặc định. Để mã hóa, bạn phải sử dụng dịch vụ mã hóa thích hợp, chẳng hạn như IPsec với VPN.
+- **Chi phí & Thiết lập**: Direct Connect yêu cầu khoản đầu tư trả trước cao hơn và có thể mất hơn một tháng để thiết lập.
+- **Kết hợp với VPN**: Bạn có thể kết hợp ** AWS Direct Connect** với Site-to-Site VPN để có kết nối riêng tư, được mã hóa. Giải pháp này giúp giảm chi phí mạng, tăng thông lượng và cải thiện độ tin cậy so với kết nối VPN dựa trên internet.
 
-You can associate **AWS Direct Connect** with either:
+Bạn có thể liên kết **AWS Direct Connect** với:
 
-- **Transit Gateway**: If you have multiple VPCs within the same AWS Region.
-- **Virtual Private Gateway**: If you're using a single VPC.
+- **Transit Gateway**: Nếu bạn có nhiều VPC trong cùng một Vùng AWS.
+- **Cổng riêng ảo**: Nếu bạn đang sử dụng một VPC duy nhất.
 
-When using AWS Direct Connect with **VPN** for redundancy, you combine the benefits of private, high-speed connectivity with secure IPsec encryption.
+Khi sử dụng AWS Direct Connect với **VPN** để dự phòng, bạn kết hợp các lợi ích của kết nối riêng tư, tốc độ cao với mã hóa IPsec an toàn.
 
->Note: Setting up direct connect takes a month.
+>Lưu ý: Quá trình thiết lập kết nối trực tiếp mất một tháng.
 
-## **Key Comparison Table**
+## **Bảng so sánh khóa**
 
-| Feature                     | **Site-to-Site VPN**                           | **AWS Direct Connect**                        |
+| Tính năng                     | **Site-to-Site VPN**                           | ** AWS Direct Connect**                        |
 |-----------------------------|------------------------------------------------|---------------------------------------------|
-| **Connection Type**         | Internet-based, encrypted via IPsec            | Dedicated, private connection               |
-| **Bandwidth**               | Typically lower, dependent on internet speeds | Offers 50 Mbps to 100 Gbps                  |
-| **Latency**                 | Higher due to internet routing                 | Lower, with direct private connection       |
-| **Reliability**             | Dependent on internet service provider         | More reliable, private link                 |
-| **Cost**                    | Generally lower, uses existing internet        | Higher setup costs, ongoing costs for dedicated connections |
-| **Encryption**              | IPsec encryption built-in                      | Does not provide encryption; must use IPsec or other encryption methods |
-| **Setup Time**              | Quick setup, usually within minutes            | Longer setup time, typically over a month   |
-| **Ideal Use Case**          | Low to moderate bandwidth, backup connections  | High bandwidth, low-latency applications    |
-| **Redundancy**              | Supports dual tunnels for high availability    | High availability with dual connections    |
-| **Performance**             | Affected by internet and ISP performance       | More consistent performance, no public internet involvement |
+| **Loại kết nối**         | Dựa trên Internet, được mã hóa qua IPsec            | Kết nối chuyên dụng, riêng tư               |
+| **Băng thông**               | Thường thấp hơn, phụ thuộc vào tốc độ internet | Cung cấp 50 Mbps đến 100 Gbps                  |
+| **Độ trễ**                 | Cao hơn do định tuyến internet                 | Thấp hơn, với kết nối riêng tư trực tiếp       |
+| **Độ tin cậy**             | Phụ thuộc vào nhà cung cấp dịch vụ internet         | Liên kết riêng tư, đáng tin cậy hơn                 |
+| **Chi phí**                    | Nói chung thấp hơn, sử dụng internet hiện có        | Chi phí thiết lập cao hơn, chi phí liên tục cho các kết nối chuyên dụng |
+| **Mã hóa**              | Tích hợp mã hóa IPsec                      | Không cung cấp mã hóa; phải sử dụng IPsec hoặc các phương thức mã hóa khác |
+| **Thời gian thiết lập**              | Thiết lập nhanh, thường trong vòng vài phút            | Thời gian thiết lập lâu hơn, thường là hơn một tháng   |
+| **Trường hợp sử dụng lý tưởng**          | Băng thông thấp đến trung bình, kết nối dự phòng  | Ứng dụng có băng thông cao, độ trễ thấp    |
+| **Dự phòng**              | Hỗ trợ đường hầm kép cho tính sẵn sàng cao    | Tính sẵn sàng cao với kết nối kép    |
+| **Hiệu suất**             | Bị ảnh hưởng bởi hiệu suất Internet và ISP       | Hiệu suất ổn định hơn, không có sự tham gia của internet công cộng |

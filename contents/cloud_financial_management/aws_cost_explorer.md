@@ -1,27 +1,37 @@
 # AWS Cost Explorer
 
-AWS Cost Explorer is a powerful tool designed to give you a detailed and comprehensive view of your AWS costs and usage over time. It helps organizations manage their AWS resources more efficiently by providing insights into spending patterns, usage trends, and cost optimization opportunities. With Cost Explorer, you can visualize, analyze, and manage your AWS spending across different accounts, services, and resources.
+## Note ôn thi DEA-C01
 
-## Custom Reporting
+- **Chọn Cost Explorer** để xem xu hướng, lọc và group chi phí theo service/account/tag, rồi điều tra dịch vụ gây tăng. Forecast ngoại suy từ lịch sử; Budgets dùng cho ngưỡng cảnh báo.
+- **Phân tích chi tiết**: khi cần truy vấn SQL trên line item hoặc kết hợp dữ liệu kinh doanh, dùng AWS Data Exports/CUR và Athena.
+- **Tự kiểm tra.** Chi phí AWS tăng tuần rồi và cần xem service nào đóng góp nhiều nhất? Group by Service trong Cost Explorer rồi lọc sâu theo account hoặc tag.
 
-AWS Cost Explorer allows you to create custom reports that analyze your cost and usage data in a flexible way. You can drill down to different levels of granularity—such as total costs across all accounts or specific costs by service, region, or resource. This level of customization allows you to focus on the aspects of your usage that matter most, helping you make informed decisions about your AWS spending.
+[AWS Cost Explorer](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html)
 
-## Cost Optimization
+---
 
-Cost Explorer provides deep visibility into your AWS resource usage at different levels, allowing you to identify opportunities for cost optimization. For instance, you can spot underutilized resources, like idle EC2 instances or oversized instances, and take action to reduce your spending. The ability to analyze cost data at granular levels, such as by service or individual resource, makes it easier to pinpoint areas where resources are being wasted or where efficiencies can be achieved.
+AWS Cost Explorer là một công cụ mạnh mẽ được thiết kế để cung cấp cho bạn cái nhìn chi tiết và toàn diện về chi phí và mức sử dụng AWS của bạn theo thời gian. Nó giúp các tổ chức quản lý tài nguyên AWS của họ hiệu quả hơn bằng cách cung cấp thông tin chi tiết về mô hình chi tiêu, xu hướng sử dụng và cơ hội tối ưu hóa chi phí. Với Cost Explorer, bạn có thể trực quan hóa, phân tích và quản lý chi tiêu AWS của mình trên các tài khoản, dịch vụ và tài nguyên khác nhau.
 
-## Trend Analysis
+## Báo cáo tùy chỉnh
 
-AWS Cost Explorer enables you to analyze cost and usage trends over time, with reports available at a **monthly granularity**. This trend analysis allows you to identify fluctuations in usage and spending patterns, helping you better understand your costs and plan budgets more effectively. You can examine your historical usage data over multiple years, which is particularly useful for forecasting future costs and aligning them with your organizational goals.
+AWS Cost Explorer cho phép bạn tạo báo cáo tùy chỉnh để phân tích dữ liệu chi phí và sử dụng của bạn một cách linh hoạt. Bạn có thể xem chi tiết các cấp độ chi tiết khác nhau—chẳng hạn như tổng chi phí trên tất cả các tài khoản hoặc chi phí cụ thể theo dịch vụ, khu vực hoặc tài nguyên. Mức độ tùy chỉnh này cho phép bạn tập trung vào các khía cạnh quan trọng nhất trong việc sử dụng của bạn, giúp bạn đưa ra quyết định sáng suốt về chi tiêu AWS của mình.
 
-## Resource-Level Data
+## Tối ưu hóa chi phí
 
-Cost Explorer provides detailed data on costs at the **resource level**, allowing you to pinpoint specific AWS resources driving the most significant costs. For example, you can track the spending of individual EC2 instances, identify which ones are the most expensive, and adjust your resource allocation accordingly. This resource-level visibility helps ensure that you’re only paying for the resources you actually need, optimizing your infrastructure and minimizing waste.
+Cost Explorer cung cấp khả năng hiển thị sâu sắc về việc sử dụng tài nguyên AWS của bạn ở các cấp độ khác nhau, cho phép bạn xác định các cơ hội để tối ưu hóa chi phí. Ví dụ: bạn có thể phát hiện các tài nguyên chưa được sử dụng đúng mức, chẳng hạn như các phiên bản EC2 nhàn rỗi hoặc các phiên bản có kích thước quá lớn và thực hiện hành động để giảm mức chi tiêu của mình. Khả năng phân tích dữ liệu chi phí ở cấp độ chi tiết, chẳng hạn như theo dịch vụ hoặc nguồn lực riêng lẻ, giúp dễ dàng xác định các khu vực nơi tài nguyên đang bị lãng phí hoặc nơi có thể đạt được hiệu quả.
 
-## Forecasting Future Usage
+## Phân tích xu hướng
 
-One of the most useful features of AWS Cost Explorer is its ability to **forecast usage** up to **12 months** in advance, based on your historical data. By analyzing past usage trends, Cost Explorer can project future usage and estimate future costs, enabling you to plan for upcoming expenses and better allocate your budget. This is particularly helpful for organizations with dynamic and fluctuating workloads, as it allows for proactive cost management.
+AWS Cost Explorer cho phép bạn phân tích chi phí và xu hướng sử dụng theo thời gian, với các báo cáo có sẵn tại **mức độ chi tiết hàng tháng**. Phân tích xu hướng này cho phép bạn xác định những biến động trong cách sử dụng và chi tiêu, giúp bạn hiểu rõ hơn về chi phí của mình và lập kế hoạch ngân sách hiệu quả hơn. Bạn có thể kiểm tra dữ liệu sử dụng lịch sử của mình trong nhiều năm, điều này đặc biệt hữu ích để dự báo chi phí trong tương lai và điều chỉnh chúng cho phù hợp với mục tiêu tổ chức của bạn.
+
+## Dữ liệu cấp tài nguyên
+
+Cost Explorer cung cấp dữ liệu chi tiết về chi phí tại **cấp độ tài nguyên**, cho phép bạn xác định chính xác các tài nguyên AWS cụ thể dẫn đến chi phí đáng kể nhất. Ví dụ: bạn có thể theo dõi chi tiêu của từng phiên bản EC2 riêng lẻ, xác định phiên bản nào đắt nhất và điều chỉnh việc phân bổ tài nguyên của bạn cho phù hợp. Khả năng hiển thị ở cấp độ tài nguyên này giúp đảm bảo rằng bạn chỉ trả tiền cho những tài nguyên bạn thực sự cần, tối ưu hóa cơ sở hạ tầng và giảm thiểu lãng phí.
+
+## Dự báo mức sử dụng trong tương lai
+
+Một trong những tính năng hữu ích nhất của AWS Cost Explorer là khả năng **dự báo mức sử dụng** lên tới ** trước 12 tháng**, dựa trên dữ liệu lịch sử của bạn. Bằng cách phân tích xu hướng sử dụng trong quá khứ, Cost Explorer có thể dự đoán mức sử dụng trong tương lai và ước tính chi phí trong tương lai, cho phép bạn lập kế hoạch cho các chi phí sắp tới và phân bổ ngân sách của mình tốt hơn. Điều này đặc biệt hữu ích cho các tổ chức có workload năng động và biến động vì nó cho phép quản lý chi phí một cách chủ động.
 
 ## Savings Plans
 
-Cost Explorer helps you identify opportunities to purchase **Savings Plans**, which offer significant discounts on your AWS bill in exchange for a commitment to specific usage patterns. By reviewing your cost and usage data, Cost Explorer can help you choose the most appropriate Savings Plan to reduce your overall AWS costs. These plans are a great way to optimize long-term spending and lock in lower rates for predictable workloads.
+Cost Explorer giúp bạn xác định các cơ hội mua **Savings Plans**, cung cấp mức giảm giá đáng kể trên hóa đơn AWS của bạn để đổi lấy cam kết về các kiểu sử dụng cụ thể. Bằng cách xem xét dữ liệu chi phí và mức sử dụng của bạn, Cost Explorer có thể giúp bạn chọn Kế hoạch tiết kiệm phù hợp nhất để giảm chi phí AWS tổng thể của bạn. Các kế hoạch này là một cách tuyệt vời để tối ưu hóa chi tiêu dài hạn và giữ mức lãi suất thấp hơn cho workload có thể dự đoán được.

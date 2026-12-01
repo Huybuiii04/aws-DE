@@ -1,26 +1,36 @@
-# AWS Cloud Development Kit (CDK)
+# Bộ công cụ phát triển đám mây AWS (CDK)
 
-The **AWS Cloud Development Kit (CDK)** is a powerful framework for defining cloud infrastructure in a high-level programming language, allowing developers to use familiar programming languages to model and provision AWS resources. It abstracts the complexities of AWS infrastructure management by providing constructs, which are high-level components that can be used to create AWS resources.
+## Note ôn thi DEA-C01
 
-- **Programming Languages**: The AWS CDK supports a variety of languages such as JavaScript, TypeScript, Python, Java, and .NET, making it accessible to developers from different backgrounds.
-- **Constructs**: In CDK, the building blocks for your infrastructure are called constructs. These are pre-configured components that represent AWS resources, and you can easily use and customize them in your code.
-- **CloudFormation Integration**: While the CDK code is written in a high-level language, it is “compiled” into an underlying **CloudFormation template** (in JSON or YAML format). This enables users to take advantage of CloudFormation's powerful features for provisioning and managing AWS resources.
-- **Infrastructure and Application Code Together**: One of the standout features of the CDK is that it allows you to deploy both infrastructure and application runtime code together. This makes it ideal for **Lambda functions** and **Docker containers** running in services like **ECS** and **EKS**.
-- **Flexibility**: The CDK is extremely flexible, supporting all AWS services, from EC2 instances to serverless resources, and allowing you to model everything in code.
+- **Chọn CDK** khi muốn viết IaC bằng TypeScript, Python hoặc ngôn ngữ hỗ trợ. Constructs mô tả tài nguyên; `cdk synth` tạo CloudFormation template; `cdk deploy` triển khai stack.
+- **Phân biệt**: SAM thuận tiện cho template serverless ngắn. CDK thuận tiện khi cần tái sử dụng cấu trúc hạ tầng qua code, ví dụ một construct cho nhiều pipeline.
+- **Tự kiểm tra.** Tạo cùng mẫu Glue, S3 và IAM cho dev/staging/prod với tham số khác nhau? CDK có thể synthesize stack cho từng môi trường.
 
-The CDK is a great tool for developers who are familiar with coding and want to manage their AWS resources in the same way they write application code. It enables rapid development, iteration, and deployment of cloud infrastructure with much more flexibility and control compared to traditional declarative templates.
+[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
 
-## Comparison of AWS CDK and SAM
+---
 
-| Feature                       | **AWS CDK**                                     | **AWS SAM**                                  |
+Bộ công cụ phát triển đám mây **AWS (CDK)** là một khung mạnh mẽ để xác định cơ sở hạ tầng đám mây bằng ngôn ngữ lập trình cấp cao, cho phép các nhà phát triển sử dụng các ngôn ngữ lập trình quen thuộc để lập mô hình và cung cấp tài nguyên AWS. Nó tóm tắt sự phức tạp của việc quản lý cơ sở hạ tầng AWS bằng cách cung cấp các cấu trúc, là các thành phần cấp cao có thể được sử dụng để tạo tài nguyên AWS.
+
+- **Ngôn ngữ lập trình**: AWS CDK hỗ trợ nhiều ngôn ngữ như JavaScript, TypeScript, Python, Java và.NET, giúp các nhà phát triển từ nhiều nền tảng khác nhau có thể truy cập được.
+- **Constructs**: Trong CDK, các khối xây dựng cho cơ sở hạ tầng của bạn được gọi là cấu trúc. Đây là các thành phần được định cấu hình sẵn đại diện cho tài nguyên AWS và bạn có thể dễ dàng sử dụng cũng như tùy chỉnh chúng trong mã của mình.
+- **CloudFormation Integration**: Mặc dù mã CDK được viết bằng ngôn ngữ cấp cao nhưng nó được “biên dịch” thành mẫu ** CloudFormation cơ bản** (ở định dạng JSON hoặc YAML). Điều này cho phép người dùng tận dụng các tính năng mạnh mẽ của CloudFormation để cung cấp và quản lý tài nguyên AWS.
+- **Cùng nhau mã cơ sở hạ tầng và ứng dụng**: Một trong những tính năng nổi bật của CDK là nó cho phép bạn triển khai cả mã thời gian chạy ứng dụng và cơ sở hạ tầng cùng nhau. Điều này khiến nó trở nên lý tưởng cho các chức năng ** Lambda** và ** Docker container** chạy trong các dịch vụ như ** ECS** và ** EKS**.
+- **Flexibility**: CDK cực kỳ linh hoạt, hỗ trợ tất cả các dịch vụ AWS, từ phiên bản EC2 đến tài nguyên serverless và cho phép bạn lập mô hình mọi thứ bằng mã.
+
+CDK là một công cụ tuyệt vời dành cho các nhà phát triển đã quen với việc viết mã và muốn quản lý tài nguyên AWS của họ giống như cách họ viết mã ứng dụng. Nó cho phép phát triển, lặp lại và triển khai cơ sở hạ tầng đám mây nhanh chóng với tính linh hoạt và khả năng kiểm soát cao hơn nhiều so với các mẫu khai báo truyền thống.
+
+## So sánh AWS CDK và SAM
+
+| Tính năng                       | **AWS CDK**                                     | ** AWS SAM**                                  |
 |-------------------------------|-------------------------------------------------|----------------------------------------------|
-| **Focus**                      | General-purpose cloud infrastructure deployment | Serverless applications, especially Lambda  |
-| **Supported Languages**        | JavaScript, TypeScript, Python, Java, .NET      | JSON/YAML (Declarative Templates)            |
-| **Abstraction Level**          | High-level, object-oriented constructs          | Declarative, simplifies Lambda & API Gateway |
-| **Flexibility**                | Supports all AWS services                       | Focused on Lambda, API Gateway, DynamoDB    |
-| **Deployment Model**           | Infrastructure and application code together    | Declarative, limited to specific serverless components |
-| **CloudFormation Integration** | Generates CloudFormation templates              | Leverages CloudFormation natively            |
-| **Ease of Use**                | Requires programming skills for setup           | Easier to start with, especially for Lambda  |
-| **Use Case**                   | Full-scale infrastructure (including Lambda, ECS, EKS, etc.) | Ideal for quick serverless Lambda setups    |
+| **Tiêu điểm**                      | Triển khai cơ sở hạ tầng đám mây đa năng | Các ứng dụng serverless, đặc biệt là Lambda  |
+| **Ngôn ngữ được hỗ trợ**        | JavaScript, TypeScript, Python, Java,.NET      | JSON/YAML (Mẫu khai báo)            |
+| **AMức độ trừu tượng**          | Cấu trúc cấp cao, hướng đối tượng          | Khai báo, đơn giản hóa Lambda & API Gateway |
+| **Tính linh hoạt**                | Hỗ trợ tất cả các dịch vụ AWS                       | Tập trung vào Lambda, API Gateway, DynamoDB    |
+| **Mô hình triển khai**           | Cơ sở hạ tầng và mã ứng dụng cùng nhau    | Khai báo, giới hạn ở các thành phần serverless cụ thể |
+| Tích hợp **CloudFormation** | Tạo mẫu CloudFormation              | Tận dụng CloudFormation nguyên bản            |
+| **Dễ sử dụng**                | Yêu cầu kỹ năng lập trình để thiết lập           | Bắt đầu dễ dàng hơn, đặc biệt là đối với Lambda  |
+| **Trường hợp sử dụng**                   | Cơ sở hạ tầng toàn diện (bao gồm Lambda, ECS, EKS, v.v.) | Lý tưởng để thiết lập Lambda serverless nhanh chóng    |
 
-In summary, **AWS CDK** is a versatile framework that can be used for any type of AWS service, giving developers the ability to use familiar programming languages to manage infrastructure, while **AWS SAM** is a more specialized, declarative tool focused on simplifying the deployment of serverless applications such as AWS Lambda functions.
+Tóm lại, **AWS CDK** là một khung linh hoạt có thể được sử dụng cho bất kỳ loại dịch vụ AWS nào, cung cấp cho các nhà phát triển khả năng sử dụng các ngôn ngữ lập trình quen thuộc để quản lý cơ sở hạ tầng, trong khi ** AWS SAM** là một công cụ khai báo, chuyên biệt hơn, tập trung vào việc đơn giản hóa việc triển khai các ứng dụng serverless như các chức năng AWS Lambda.

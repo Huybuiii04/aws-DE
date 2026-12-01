@@ -1,88 +1,98 @@
 # AWS Key Management Service (KMS)
 
-AWS Key Management Service (KMS) is a fully managed encryption service that allows you to create, manage, and control cryptographic keys used to secure your data. KMS integrates seamlessly with many AWS services, ensuring strong encryption at rest and in transit, while aligning with compliance requirements like HIPAA.
+## Note ôn thi DEA-C01
 
-## Key Features of AWS KMS
+- **KMS quản lý khóa**. Envelope encryption dùng data key để mã hóa nội dung và KMS key để bảo vệ data key. AWS managed key do AWS quản lý; customer managed key cho phép thiết lập key policy và vòng đời theo nhu cầu.
+- **Quyền**: khi S3 dùng SSE-KMS, role đọc thường cần cả quyền S3 và `kms:Decrypt`; thao tác ghi cần quyền KMS tương ứng như `kms:GenerateDataKey`. Cross-account cần key policy cho account ngoài và IAM permission cho caller, dùng customer managed key phù hợp.
+- **Tự kiểm tra.** Một role ở account B cần đọc object SSE-KMS ở account A? Cấp quyền trên bucket/object và KMS key, kiểm tra cả IAM của caller.
 
-- **Centralized Key Management**: Manage cryptographic keys securely with granular access controls.
-- **Integration with AWS Services**: Works with services such as EBS, S3, RDS, and more for seamless encryption.
-- **CloudTrail Integration**: Enables auditing of key usage and access attempts.
-- **Flexible API**: Encrypt, decrypt, and manage keys programmatically using AWS SDK or CLI.
-- **Never Exposes Plaintext Keys**: All operations involving cryptographic keys are securely handled within AWS.
+[AWS KMS](https://docs.aws.amazon.com/kms/latest/developerguide/overview.html) · [Cross-account key permissions](https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html)
 
-## KMS Key Types
+---
 
-1. **Symmetric Keys**:
-   - AES-256 keys for both encryption and decryption.
-   - Integrated with AWS services for most encryption use cases.
-   - Key is never directly accessible; operations must call the KMS API.
-2. **Asymmetric Keys**:
-   - RSA or ECC key pairs for encryption/decryption or digital signature verification.
-   - Public key is downloadable for use outside AWS, but private key remains secure.
-   - Use cases include cross-platform encryption where KMS API calls are impractical.
+AWS Key Management Service (KMS) là dịch vụ mã hóa được quản lý hoàn toàn cho phép bạn tạo, quản lý và kiểm soát các khóa mật mã được sử dụng để bảo mật dữ liệu của mình. KMS tích hợp liền mạch với nhiều dịch vụ AWS, đảm bảo mã hóa mạnh mẽ khi lưu trữ và truyền tải, đồng thời tuân thủ các yêu cầu tuân thủ như HIPAA.
 
-## Types of KMS Keys
+## Tính năng chính của AWS KMS
 
-1. **AWS-Owned Keys**:
-   - Managed entirely by AWS and used by default (e.g., SSE-S3, SSE-SQS).
-   - Free of charge.
-2. **AWS-Managed Keys**:
-   - Automatically created by AWS for specific services (e.g., `aws/rds`, `aws/ebs`).
-   - Free of charge but limited to specific AWS services.
-   - Automatically rotated every year.
-3. **Customer-Managed Keys**:
-   - Fully customizable and allows precise access control.
-   - $1 per month per key + API call charges.
-   - Can be configured for automatic or on-demand rotation.
-   - Supports features like cross-account access.
-4. **Imported Keys**:
-   - Bring your own keys to AWS for integration.
-   - $1 per month per key; rotation must be manual using an alias.
+- **Quản lý khóa tập trung**: Quản lý khóa mật mã một cách an toàn bằng các biện pháp kiểm soát truy cập chi tiết.
+- **Tích hợp với AWS Services**: Hoạt động với các dịch vụ như EBS, S3, RDS, v.v. để mã hóa liền mạch.
+- **CloudTrail Integration**: Cho phép kiểm tra các nỗ lực truy cập và sử dụng khóa.
+- **API linh hoạt**: Mã hóa, giải mã và quản lý khóa theo chương trình bằng AWS SDK hoặc CLI.
+- **Không bao giờ để lộ Khóa văn bản gốc**: Tất cả các hoạt động liên quan đến khóa mật mã đều được xử lý an toàn trong AWS.
 
-## KMS Key Policies
+## Các loại khóa KMS
 
-Key policies in KMS define access controls for KMS keys and are required to grant permissions. They function similarly to S3 bucket policies but are mandatory.
+1. **Khóa đối xứng**:
+   - Khóa AES-256 cho cả mã hóa và giải mã.
+   - Được tích hợp với các dịch vụ AWS cho hầu hết các trường hợp sử dụng mã hóa.
+   - Chìa khóa không bao giờ có thể truy cập trực tiếp được; hoạt động phải gọi API KMS.
+2. **AKhóa đối xứng**:
+   - Cặp khóa RSA hoặc ECC để mã hóa/giải mã hoặc xác minh chữ ký số.
+   - Khóa công khai có thể tải xuống để sử dụng bên ngoài AWS, nhưng khóa riêng vẫn được bảo mật.
+   - Các trường hợp sử dụng bao gồm mã hóa đa nền tảng trong đó các lệnh gọi API KMS là không thực tế.
 
-### Types of Key Policies
+## Các loại khóa KMS
 
-1. **Default Key Policy**:
-   - Suitable for simple scenarios where only the account owner or administrators need access to the key and no cross-account sharing or detailed access restrictions are required
-2. **Custom Key Policy**:
-   - Allows granular control over access and administration.
-   - Necessary for enabling **cross-account access** or restricting specific operations.
+1. Khóa do **AWS sở hữu**:
+   - Được quản lý hoàn toàn bởi AWS và được sử dụng theo mặc định (ví dụ: SSE-S3, SSE-SQS).
+   - Miễn phí.
+2. **AWS-Khóa được quản lý**:
+   - Được AWS tạo tự động cho các dịch vụ cụ thể (ví dụ: `aws/rds`, `aws/ebs`).
+   - Miễn phí nhưng giới hạn ở các dịch vụ AWS cụ thể.
+   - Tự động luân chuyển hàng năm.
+3. **Khóa do khách hàng quản lý**:
+   - Hoàn toàn có thể tùy chỉnh và cho phép kiểm soát truy cập chính xác.
+   - 1 USD mỗi tháng cho mỗi khóa + phí gọi API.
+   - Có thể được cấu hình để xoay tự động hoặc theo yêu cầu.
+   - Hỗ trợ các tính năng như truy cập nhiều tài khoản.
+4. **Khóa đã nhập**:
+   - Mang chìa khóa của riêng bạn đến AWS để tích hợp.
+   - $1 mỗi tháng cho mỗi khóa; việc xoay vòng phải được thực hiện thủ công bằng cách sử dụng bí danh.
 
-> KMS does not physically share keys across accounts. Instead, access to key usage is granted through policies.
+## Chính sách chính của KMS
 
-## Cross-Account Access with KMS
+Các chính sách chính trong KMS xác định các biện pháp kiểm soát quyền truy cập đối với khóa KMS và bắt buộc phải cấp quyền. Chúng hoạt động tương tự như chính sách bucket S3 nhưng là bắt buộc.
 
-To securely share encrypted data between AWS accounts:
+### Các loại chính sách chính
 
-1. **Create a Snapshot** encrypted with your customer-managed key.
-2. **Attach a Key Policy** to allow access to the target account.
-3. **Share the Snapshot** with the target account.
-4. In the target account, **copy the Snapshot**, re-encrypting it with a key in that account.
-5. **Create a Volume** from the copied snapshot for use.
+1. **Chính sách khóa mặc định**:
+   - Thích hợp cho các tình huống đơn giản khi chỉ chủ sở hữu tài khoản hoặc quản trị viên mới cần quyền truy cập vào khóa và không yêu cầu chia sẻ nhiều tài khoản hoặc hạn chế truy cập chi tiết
+2. **Chính sách khóa tùy chỉnh**:
+   - Cho phép kiểm soát chi tiết về quyền truy cập và quản trị.
+   - Cần thiết để kích hoạt **truy cập nhiều tài khoản** hoặc hạn chế các hoạt động cụ thể.
 
-This process ensures that the encryption key remains within its originating account while enabling secure data sharing. The shared key is used for decryption when copying the snapshot.
+> KMS không chia sẻ khóa vật lý giữa các tài khoản. Thay vào đó, quyền truy cập vào việc sử dụng khóa được cấp thông qua các chính sách.
 
-## Security and Compliance
+## Truy cập nhiều tài khoản với KMS
 
-AWS KMS provides robust security measures for key management:
+Để chia sẻ dữ liệu được mã hóa một cách an toàn giữa các tài khoản AWS:
 
-- **HIPAA Compliance**: Aligns with encryption requirements.
-- **Encrypted Secrets**: Never store sensitive data, such as passwords, in plaintext.
-- **Auditing**: Use CloudTrail to track and monitor key usage.
+1. **Tạo một ảnh chụp nhanh** được mã hóa bằng khóa do khách hàng của bạn quản lý.
+2. **Đính kèm Chính sách chính** để cho phép truy cập vào tài khoản mục tiêu.
+3. **Chia sẻ Ảnh chụp nhanh** với tài khoản mục tiêu.
+4. Trong tài khoản đích, **sao chép Snapshot**, mã hóa lại nó bằng khóa trong tài khoản đó.
+5. **Tạo một Volume** từ ảnh snapshot đã sao chép để sử dụng.
 
-## Use Cases
+Quá trình này đảm bảo rằng khóa mã hóa vẫn nằm trong tài khoản gốc đồng thời cho phép chia sẻ dữ liệu an toàn. Khóa chia sẻ được sử dụng để giải mã khi sao chép ảnh snapshot.
 
-1. **Encryption in AWS Services**: KMS encrypts data for services like S3, EBS, and RDS.
-2. **Secure API Operations**: Use KMS APIs for encrypting and decrypting data programmatically.
-3. **Cross-Account Sharing**: Enable secure collaboration while keeping encryption keys within their source account.
-4. **External Encryption**: Utilize asymmetric keys for external systems that cannot directly access KMS APIs.
+## Bảo mật và tuân thủ
 
-## Best Practices
+AWS KMS cung cấp các biện pháp bảo mật mạnh mẽ để quản lý khóa:
 
-1. **Enable Key Rotation**: Automatically rotate customer-managed keys for better security.
-2. **Use IAM and Key Policies**: Combine IAM roles and key policies for layered access control.
-3. **Audit Regularly**: Review CloudTrail logs to detect unauthorized access.
-4. **Encrypt Secrets**: Always encrypt sensitive information and never store plaintext secrets.
+- **HIPAA Tuân thủ**: Phù hợp với các yêu cầu mã hóa.
+- **EBí mật được mã hóa**: Không bao giờ lưu trữ dữ liệu nhạy cảm, chẳng hạn như mật khẩu, ở dạng văn bản gốc.
+- **Auditing**: Sử dụng CloudTrail để theo dõi và giám sát việc sử dụng khóa.
+
+## Trường hợp sử dụng
+
+1. **Emã hóa trong AWS Services**: KMS mã hóa dữ liệu cho các dịch vụ như S3, EBS và RDS.
+2. **Hoạt động API an toàn**: Sử dụng API KMS để mã hóa và giải mã dữ liệu theo chương trình.
+3. **Chia sẻ tài khoản chéo**: Cho phép cộng tác an toàn trong khi vẫn giữ các khóa mã hóa trong tài khoản nguồn của họ.
+4. **EMã hóa bên ngoài**: Sử dụng khóa bất đối xứng cho các hệ thống bên ngoài không thể truy cập trực tiếp vào API KMS.
+
+## Thực tiễn tốt nhất
+
+1. **EEnable Key Rotation**: Tự động xoay các khóa do khách hàng quản lý để bảo mật tốt hơn.
+2. **Sử dụng IAM và các chính sách chính**: Kết hợp các vai trò và chính sách chính của IAM để kiểm soát truy cập theo lớp.
+3. **Audit Thường xuyên**: Xem lại nhật ký CloudTrail để phát hiện truy cập trái phép.
+4. **EBí mật mã hóa**: Luôn mã hóa thông tin nhạy cảm và không bao giờ lưu trữ bí mật văn bản gốc.

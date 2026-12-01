@@ -1,140 +1,150 @@
 # Amazon Managed Workflows for Apache Airflow (MWAA)
 
-Amazon Managed Workflows for Apache Airflow (MWAA) is a **fully-managed orchestration service** that simplifies running and scaling data pipelines in the cloud using **Apache Airflow**. Apache Airflow is an open-source platform used for **authoring, scheduling, and monitoring** workflows, which are sequences of processes and tasks that can be linked together in a directed acyclic graph (DAG).
+## Note ôn thi DEA-C01
 
-With **Amazon MWAA**, you can leverage the power of Apache Airflow and Python to automate and manage workflows at scale, without needing to handle the underlying infrastructure. Amazon MWAA **automatically scales** its workflow execution capacity, enabling efficient and dynamic scaling based on your needs, while also ensuring high availability and security.
+- **Chọn MWAA** khi pipeline đã dùng Apache Airflow, cần DAG Python, operator/plugin, lịch chạy và backfill. DAG xác định dependency giữa task. MWAA quản lý môi trường Airflow.
+- **Vận hành**: dùng execution role, lưu DAG và cấu hình phụ thuộc trong S3, kiểm tra mạng VPC tới nguồn dữ liệu. Xem scheduler/worker/task log trong CloudWatch khi task bị queued hoặc failed.
+- **Tự kiểm tra.** Có DAG Airflow nhiều bước, muốn backfill 30 ngày bằng cùng logic? Dùng MWAA và chạy theo từng data interval, thiết kế output idempotent theo ngày.
 
-## Apache Airflow Overview
+[Amazon MWAA](https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html)
 
-- **Batch-Oriented Workflow Tool**:
-  - Apache Airflow is designed for batch-oriented processing, where workflows consist of tasks executed on a scheduled or triggered basis.
+---
 
-- **Directed Acyclic Graph (DAG)**:
-  - Workflows are defined using **Python code**, which creates a **DAG**. Each task in the workflow is a node in the graph, and edges define task dependencies.
+Amazon Managed Workflows for Apache Airflow (MWAA) là dịch vụ điều phối **được quản lý hoàn toàn** giúp đơn giản hóa việc chạy và mở rộng quy mô đường ống dữ liệu trong đám mây bằng cách sử dụng ** Apache Airflow**. Apache Airflow là một nền tảng nguồn mở được sử dụng cho ** tác giả, lập lịch và giám sát quy trình công việc**, là các chuỗi quy trình và nhiệm vụ có thể được liên kết với nhau trong biểu đồ tuần hoàn có hướng (DAG).
 
-- **Custom Logic**:
-  - Airflow enables the development of **custom operators** and **scripts**, allowing you to integrate a wide variety of data sources and processing logic.
+Với **Amazon MWAA**, bạn có thể tận dụng sức mạnh của Apache Airflow và Python để tự động hóa và quản lý quy trình công việc trên quy mô lớn mà không cần xử lý cơ sở hạ tầng cơ bản. Amazon MWAA ** tự động điều chỉnh quy mô khả năng thực thi quy trình làm việc của **, cho phép thay đổi quy mô hiệu quả và linh hoạt dựa trên nhu cầu của bạn, đồng thời đảm bảo tính sẵn sàng và bảo mật cao.
 
-- **Extensive Plugin Library**:
-  - Apache Airflow has a broad ecosystem of plugins, including **operators**, **hooks**, and **executors**, making it highly extensible.
+## Tổng quan về Apache Airflow
 
-## Fully Managed Service
+- **Công cụ quy trình làm việc theo định hướng hàng loạt**:
+  - Apache Airflow được thiết kế để xử lý theo hàng loạt, trong đó quy trình làm việc bao gồm các tác vụ được thực hiện trên cơ sở được lên lịch hoặc được kích hoạt.
 
-- **Managed Environment**:
-  - **Amazon MWAA** fully manages Apache Airflow's infrastructure. You don't need to handle the installation, scaling, or maintenance of Apache Airflow itself, saving time and effort.
+- **Đồ thị theo chu kỳ có hướng (DAG)**:
+  - Quy trình công việc được xác định bằng cách sử dụng mã **ZPython**, tạo ra ** DAG**. Mỗi tác vụ trong quy trình làm việc là một nút trong biểu đồ và các cạnh xác định các phần phụ thuộc của tác vụ.
 
-- **Automatic Scaling**:
-  - MWAA supports **auto-scaling** of **Airflow workers**, ensuring that the service dynamically adjusts the number of workers based on factors such as:
-    - The number of tasks in the queue.
-    - The average task run time.
-  - This scaling occurs automatically, without the need for manual intervention.
+- **Logic tùy chỉnh**:
+  - Luồng khí cho phép phát triển **các toán tử tùy chỉnh** và ** scripts**, cho phép bạn tích hợp nhiều nguồn dữ liệu và logic xử lý khác nhau.
 
-- **Secure and Fast Data Access**:
-  - **AWS security services** integrate seamlessly with Amazon MWAA, providing fast, secure access to your data, and ensuring that your workflows operate within a compliant and protected environment.
+- **EThư viện plugin mở rộng**:
+  - Apache Airflow có một hệ sinh thái plugin rộng lớn, bao gồm **operators**, ** hooks** và ** executors**, giúp nó có khả năng mở rộng cao.
 
-## Connecting to Remote Systems with SSH
+## Dịch vụ được quản lý hoàn toàn
+
+- **Môi trường được quản lý**:
+  - **Amazon MWAA** quản lý hoàn toàn cơ sở hạ tầng của Apache Airflow. Bạn không cần phải xử lý việc cài đặt, mở rộng quy mô hoặc bảo trì Apache Airflow, tiết kiệm thời gian và công sức.
+
+- **Tự động chia tỷ lệ**:
+  - MWAA hỗ trợ **auto-scaling** của ** Airflow Workers**, đảm bảo dịch vụ điều chỉnh linh hoạt số lượng Worker dựa trên các yếu tố như:
+    - Số lượng nhiệm vụ trong hàng đợi.
+    - Thời gian chạy tác vụ trung bình.
+  - Việc chia tỷ lệ này diễn ra tự động mà không cần can thiệp thủ công.
+
+- **Truy cập dữ liệu nhanh chóng và an toàn**:
+  - Dịch vụ bảo mật **AWS** tích hợp hoàn hảo với Amazon MWAA, cung cấp quyền truy cập nhanh chóng, an toàn vào dữ liệu của bạn và đảm bảo rằng quy trình làm việc của bạn hoạt động trong một môi trường được tuân thủ và bảo vệ.
+
+## Kết nối với hệ thống từ xa bằng SSH
 
 - **SSHOperator**:
-  - Amazon MWAA supports the **SSHOperator**, which allows workflows in Apache Airflow to connect to **remote Amazon EC2 instances** or other systems with SSH access.
+  - Amazon MWAA hỗ trợ **SSHOperator**, cho phép luồng công việc trong Apache Airflow để kết nối với ** xa Amazon EC2 trường hợp** hoặc các hệ thống khác có quyền truy cập SSH.
 
-- **Setup Process**:
-  1. **Upload SSH Secret Key**: You must first upload an SSH secret key (`.pem`) to your environment's **DAGs directory** in **Amazon S3**.
-  2. **Install Dependencies**: Use a `requirements.txt` file to specify necessary Python packages. For SSH access, you need to install the `apache-airflow-providers-ssh` package:
+- **Quy trình thiết lập**:
+  1. **Tải lên Khóa bí mật SSH**: Trước tiên, bạn phải tải khóa bí mật SSH (`.pem`) lên thư mục **DAGs của môi trường của bạn** trong ** Amazon S3**.
+  2. **Install Dependency**: Sử dụng tệp `requirements.txt` để chỉ định các gói Python cần thiết. Để truy cập SSH, bạn cần cài đặt gói `apache-airflow-providers-ssh`:
 
      ```text
      -c https://raw.githubusercontent.com/apache/airflow/constraints-Airflow-version/constraints-Python-version.txt apache-airflow-providers-ssh
      ```
 
-  3. **Create Airflow Connection**: In the Airflow UI, create a new **SSH connection** that points to the target remote instance.
-  4. **Write a DAG**: Once the dependencies are installed and the SSH connection is configured, write a DAG that connects to the remote instance via SSH and executes tasks on that instance.
+  3. **Tạo kết nối luồng không khí**: Trong giao diện người dùng luồng không khí, tạo kết nối ** SSH mới** trỏ đến phiên bản từ xa mục tiêu.
+  4. **Viết DAG**: Sau khi cài đặt các phần phụ thuộc và định cấu hình kết nối SSH, hãy viết DAG kết nối với phiên bản từ xa thông qua SSH và thực thi các tác vụ trên phiên bản đó.
 
-## Workflow Orchestration with Apache Airflow
+## Điều phối quy trình làm việc với Apache Airflow
 
-- **Python Code for DAGs**:
-  - Workflows are defined as **Python code** in the form of **DAGs**. These DAGs describe tasks and their dependencies, allowing you to orchestrate complex workflows.
+- Mã **Zython cho DAGs**:
+  - Quy trình làm việc được xác định là **ZPython code** ở dạng ** DAGs**. Các DAG này mô tả các nhiệm vụ và sự phụ thuộc của chúng, cho phép bạn điều phối các quy trình công việc phức tạp.
 
-- **Storage in S3**:
-  - Your **DAGs** (Python scripts) and associated files are stored in **Amazon S3**.
-  - Amazon MWAA picks up these DAGs and manages their execution on the specified schedule.
+- **Lưu trữ trong S3**:
+  - **DAGs** (tập lệnh Python) và các tệp liên quan của bạn được lưu trữ trong ** Amazon S3**.
+  - Amazon MWAA chọn các DAG này và quản lý việc thực thi chúng theo lịch trình đã chỉ định.
 
-- **Execution within VPC**:
-  - MWAA runs within a **Virtual Private Cloud (VPC)**, providing isolation and secure network access.
-  - You can choose to use **private** or **public endpoints** for accessing the Airflow Web UI or interacting with your workflows.
+- **EThực thi trong VPC**:
+  - MWAA chạy trong **VPC)**, cung cấp khả năng cách ly và truy cập mạng an toàn.
+  - Bạn có thể chọn sử dụng **private** hoặc ** điểm cuối công khai** để truy cập giao diện người dùng Web Airflow hoặc tương tác với quy trình công việc của bạn.
 
-- **Task Scheduling and Monitoring**:
-  - MWAA automatically schedules and executes tasks in the DAG. You can monitor the progress and logs of these tasks using the **Airflow Web UI**.
+- **Lập kế hoạch và giám sát nhiệm vụ**:
+  - MWAA tự động lên lịch và thực hiện các nhiệm vụ trong DAG. Bạn có thể theo dõi tiến trình và nhật ký của các tác vụ này bằng cách sử dụng **Airflow Web UI**.
 
-## Integration with AWS Services
+## Tích hợp với Dịch vụ AWS
 
-Amazon MWAA integrates with a broad range of AWS services to facilitate seamless data workflows. Some examples include:
+Amazon MWAA tích hợp với nhiều dịch vụ AWS để hỗ trợ quy trình làm việc dữ liệu liền mạch. Một số ví dụ bao gồm:
 
-- **Data Storage & Processing**:
-  - **Amazon S3** for storage of data and DAGs.
-  - **Amazon Redshift**, **Amazon DynamoDB**, and **Amazon Athena** for managing and analyzing data.
-  - **AWS Glue** for ETL and data integration tasks.
+- **Lưu trữ và xử lý dữ liệu**:
+  - **Amazon S3** để lưu trữ dữ liệu và DAG.
+  - **Amazon Redshift**, ** Amazon DynamoDB** và ** Amazon Athena** để quản lý và phân tích dữ liệu.
+  - **AWS Glue** cho các nhiệm vụ tích hợp dữ liệu và ETL.
 
-- **Machine Learning & Data Science**:
-  - **Amazon SageMaker** for training and deploying machine learning models.
-  - **AWS Batch** for executing large-scale batch processing jobs.
+- **Học máy & Khoa học dữ liệu**:
+  - **Amazon SageMaker** để đào tạo và triển khai các mô hình machine learning.
+  - **AWS Batch** để thực hiện các công việc xử lý hàng loạt quy mô lớn.
 
-- **Compute & Containers**:
-  - **Amazon EMR**, **AWS Fargate**, **Amazon EKS**, and **AWS Lambda** can be integrated for compute-heavy tasks and containerized executions.
+- **Máy tính & Vùng chứa**:
+  - **Amazon EMR**, ** AWS Fargate**, ** Amazon EKS** và ** AWS Lambda** có thể được tích hợp cho các tác vụ điện toán nặng và thực thi trong vùng chứa.
 
-- **Event-Driven Services**:
-  - **Amazon Kinesis** for real-time data streaming.
-  - **Amazon SQS** and **Amazon SNS** for queuing and messaging.
+- **EDịch vụ hướng đến sự kiện**:
+  - **Amazon Kinesis** để truyền dữ liệu theo thời gian thực.
+  - **Amazon SQS** và ** Amazon SNS** để xếp hàng và nhắn tin.
 
-## Security and Compliance
+## Bảo mật và tuân thủ
 
-- **IAM Integration**:
-  - Workflows can be controlled and accessed using **IAM roles** to enforce strict access control and permissions.
+- Tích hợp **IAM**:
+  - Quy trình làm việc có thể được kiểm soát và truy cập bằng cách sử dụng vai trò **IAM** để thực thi các quyền và kiểm soát truy cập nghiêm ngặt.
 
-- **Secrets Management**:
-  - **AWS Secrets Manager** is integrated with MWAA to securely manage sensitive data, like API keys or credentials, used in workflows.
+- **Quản lý bí mật**:
+  - **AWS Secrets Manager** được tích hợp với MWAA để quản lý an toàn dữ liệu nhạy cảm, như khóa API hoặc thông tin xác thực, được sử dụng trong quy trình công việc.
 
-- **Encryption**:
-  - Data can be encrypted both **in transit** and **at rest** to meet security requirements.
+- **Emã hóa**:
+  - Dữ liệu có thể được mã hóa cả **in Transit** và ** at Rest** để đáp ứng yêu cầu bảo mật.
 
-## Airflow Web UI
+## Giao diện người dùng web luồng không khí
 
-- **Monitoring and Logging**:
-  - Airflow provides a rich **Web UI** for monitoring DAGs and visualizing task execution.
-  - The **UI** allows you to track progress, view logs, and gain insights into the operational state of your workflows.
+- **Giám sát và ghi nhật ký**:
+  - Luồng khí cung cấp **Web UI** phong phú để giám sát DAG và trực quan hóa việc thực hiện nhiệm vụ.
+  - **UI** cho phép bạn theo dõi tiến trình, xem nhật ký và hiểu rõ hơn về trạng thái hoạt động của quy trình làm việc của bạn.
 
-- **Task Management**:
-  - Users can pause, trigger, or rerun tasks as needed directly from the **Web UI**.
+- **Quản lý tác vụ**:
+  - Người dùng có thể tạm dừng, kích hoạt hoặc chạy lại các tác vụ khi cần trực tiếp từ **Web UI**.
 
-- **Rich UI Features**:
-  - Visualize task dependencies and execution flow.
-  - View detailed logs for debugging and monitoring purposes.
+- **Tính năng giao diện người dùng phong phú**:
+  - Trực quan hóa các phần phụ thuộc của nhiệm vụ và luồng thực thi.
+  - Xem nhật ký chi tiết cho mục đích gỡ lỗi và giám sát.
 
-## Use Cases
+## Trường hợp sử dụng
 
-Amazon MWAA is particularly well-suited for complex workflows, including:
+Amazon MWAA đặc biệt phù hợp với các quy trình làm việc phức tạp, bao gồm:
 
-1. **ETL (Extract, Transform, Load) Coordination**:
-   - Automate data movement and transformation between various data sources, processing engines, and destinations (e.g., Amazon Redshift, S3, DynamoDB).
+1. Phối hợp **ETL (Trích xuất, Chuyển đổi, Tải)**:
+   - Tự động hóa việc di chuyển và chuyển đổi dữ liệu giữa các nguồn dữ liệu, công cụ xử lý và đích khác nhau (ví dụ: Amazon Redshift, S3, DynamoDB).
 
-2. **Machine Learning Data Pipelines**:
-   - Automate the collection, cleaning, and transformation of data for machine learning models.
+2. **Đường ống dữ liệu học máy**:
+   - Tự động hóa việc thu thập, làm sạch và chuyển đổi dữ liệu cho các mô hình học máy.
 
-3. **Data Processing**:
-   - Automate batch processing workflows, such as large-scale data transformation, cleansing, and analysis.
+3. **Xử lý dữ liệu**:
+   - Tự động hóa quy trình xử lý hàng loạt, chẳng hạn như chuyển đổi, làm sạch và phân tích dữ liệu quy mô lớn.
 
-4. **Event-Driven Orchestration**:
-   - Integrate with **AWS Lambda**, **SQS**, or other services for workflows that react to events, such as file uploads or data changes.
+4. **EDàn nhạc theo hướng sự kiện**:
+   - Tích hợp với **AWS Lambda**, ** SQS** hoặc các dịch vụ khác dành cho quy trình làm việc phản ứng với các sự kiện, chẳng hạn như tải tệp lên hoặc thay đổi dữ liệu.
 
-## Summary Table
+## Bảng tóm tắt
 
-| **Feature**                        | **Description**                                                                 |
+| **Tính năng**                        | ** Mô tả**                                                                 |
 |------------------------------------|---------------------------------------------------------------------------------|
-| **Managed Apache Airflow**         | Fully managed environment for running Apache Airflow without infrastructure overhead. |
-| **Auto-scaling**                   | Airflow workers automatically scale based on task load and runtime.            |
-| **DAGs**                           | Workflows defined as Python code (DAGs), representing tasks and dependencies.   |
-| **SSH Integration**                | Connect to remote EC2 instances or other SSH-enabled systems using the SSHOperator. |
-| **AWS Integration**                | Seamless integration with AWS services like Lambda, S3, Glue, SageMaker, and more. |
-| **Security**                       | Supports IAM roles, AWS Secrets Manager, and encryption for data protection.     |
-| **Web UI for Monitoring**          | Rich interface for tracking DAG execution and reviewing logs.                   |
-| **Task Scheduling**                | Automatic task scheduling and execution based on the DAG configuration.         |
-| **Storage**                        | Store DAGs and data in Amazon S3, enabling easy access and management.          |
-| **Scalability**                    | Airflow workers autoscale up to meet workload demand.                           |
+| **Được quản lýApache Airflow**         | Môi trường được quản lý hoàn toàn để chạy Apache Airflow mà không cần chi phí cơ sở hạ tầng. |
+| **Tự động chia tỷ lệ**                   | Công nhân luồng không khí tự động mở rộng quy mô dựa trên tải nhiệm vụ và thời gian chạy.            |
+| **DAGs**                           | Quy trình công việc được xác định là mã Python (DAG), thể hiện các nhiệm vụ và phần phụ thuộc.   |
+| Tích hợp **SSH**                | Kết nối với các phiên bản EC2 từ xa hoặc các hệ thống hỗ trợ SSH khác bằng SSHOperator. |
+| Tích hợp **AWS**                | Tích hợp liền mạch với các dịch vụ AWS như Lambda, S3, Glue, SageMaker, v.v. |
+| **Bảo mật**                       | Hỗ trợ các vai trò IAM, AWS Secrets Manager và mã hóa để bảo vệ dữ liệu.     |
+| **Giao diện người dùng web dành cho giám sát**          | Giao diện phong phú để theo dõi quá trình thực thi DAG và xem lại nhật ký.                   |
+| **Lập lịch tác vụ**                | Lập kế hoạch và thực hiện nhiệm vụ tự động dựa trên cấu hình DAG.         |
+| **Lưu trữ**                        | Lưu trữ DAG và dữ liệu trong Amazon S3, cho phép truy cập và quản lý dễ dàng.          |
+| **Khả năng mở rộng**                    | Công nhân luồng khí tự động tăng quy mô để đáp ứng nhu cầu workload.                           |

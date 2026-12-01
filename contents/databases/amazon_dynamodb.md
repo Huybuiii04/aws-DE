@@ -1,117 +1,128 @@
 # Amazon DynamoDB
 
-Amazon DynamoDB is a fully managed, serverless, NoSQL database designed for high-performance applications. DynamoDB provides single-digit millisecond latency at any scale, supporting key-value and document data models for a wide range of use cases. Its serverless architecture frees developers from provisioning or managing servers, allowing them to focus on application development rather than database maintenance.
+## Note ôn thi DEA-C01
 
-In addition to high performance, DynamoDB offers built-in security, cross-region replication through global tables, and flexible pricing models that adapt to varying throughput needs. It integrates broadly with other AWS services like AWS CloudFormation, Amazon CloudWatch, Amazon S3, IAM, and AWS Auto Scaling, streamlining scalability and operational ease.
+- **Thiết kế theo access pattern**. Partition key phân phối dữ liệu, sort key sắp thứ tự trong cùng khóa partition. `Query` cần giá trị partition key; `Scan` đọc bảng/index rộng. FilterExpression lọc sau khi đọc, nên thường không tiết kiệm read capacity.
+- **GSI** cho khóa truy vấn khác và chỉ eventual consistency. **LSI** dùng cùng partition key, sort key khác, tạo lúc tạo bảng và có thể đọc strongly consistent. Đọc trực tiếp base table có thể yêu cầu strong consistency.
+- **On-demand** hợp tải khó dự đoán; **provisioned + auto scaling** hợp tải có thể hoạch định. Hot key cần sửa thiết kế phân bố. DAX cache đọc cho mẫu phù hợp. Streams ghi thay đổi item để kích Lambda hoặc xử lý CDC.
+- **Tự kiểm tra.** Bảng dùng khóa `order_id`, cần tìm đơn theo khách hàng và sắp theo ngày? Tạo GSI với `customer_id` làm partition key và ngày làm sort key, chấp nhận eventual consistency.
 
-DynamoDB Streams further extends DynamoDB’s functionality by enabling real-time data processing, as it captures a continuous, ordered flow of information about changes to table items.
+[DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html) · [Secondary indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html)
 
-## Capacity Modes
+---
 
-Amazon DynamoDB offers two capacity modes to handle table throughput:
+Amazon DynamoDB là cơ sở dữ liệu NoSQL được quản lý hoàn toàn, serverless, được thiết kế cho các ứng dụng hiệu suất cao. DynamoDB cung cấp độ trễ mili giây một chữ số ở mọi quy mô, hỗ trợ các mô hình dữ liệu tài liệu và khóa-giá trị cho nhiều trường hợp sử dụng. Kiến trúc serverless của nó giải phóng các nhà phát triển khỏi việc cung cấp hoặc quản lý máy chủ, cho phép họ tập trung vào phát triển ứng dụng thay vì bảo trì cơ sở dữ liệu.
 
-### On-Demand Capacity
+Ngoài hiệu suất cao, DynamoDB còn cung cấp tính năng bảo mật tích hợp, sao chép giữa các khu vực thông qua các bảng toàn cầu và mô hình định giá linh hoạt thích ứng với các nhu cầu thông lượng khác nhau. Nó tích hợp rộng rãi với các dịch vụ AWS khác như AWS CloudFormation, Amazon CloudWatch, Amazon S3, IAM và AWS Auto Scaling, hợp lý hóa khả năng mở rộng và vận hành dễ dàng.
 
-With on-demand capacity mode, DynamoDB automatically scales based on workload demands without requiring prior capacity planning. This pay-per-request model is ideal for applications with unpredictable or variable traffic.
+DynamoDB Streams mở rộng hơn nữa chức năng của DynamoDB bằng cách cho phép xử lý dữ liệu theo thời gian thực, vì nó nắm bắt luồng thông tin theo thứ tự, liên tục về các thay đổi đối với các mục trong bảng.
 
-### Provisioned Capacity
+## Chế độ công suất
 
-In provisioned capacity mode, you specify the read and write throughput required. Best suited for applications with predictable workloads, this mode allows cost optimization for stable traffic patterns. Throughput is measured in capacity units:
+Amazon DynamoDB cung cấp hai chế độ dung lượng để xử lý thông lượng bảng:
 
-- **Read Capacity Units (RCUs):** One RCU provides one strongly consistent read per second (or two eventually consistent reads) for items up to 4 KB in size.
-- **Write Capacity Units (WCUs):** One WCU supports one write request per second for items up to 1 KB in size.
+### Công suất theo yêu cầu
 
-#### Read Consistency
+Với chế độ công suất theo yêu cầu, DynamoDB tự động thay đổi quy mô dựa trên nhu cầu workload mà không cần lập kế hoạch công suất trước. Mô hình trả tiền cho mỗi yêu cầu này lý tưởng cho các ứng dụng có lưu lượng truy cập không thể đoán trước hoặc thay đổi.
 
-- **Strongly Consistent Reads:** Returns the most recent version of data, ensuring that a read immediately reflects any preceding writes.
-- **Eventually Consistent Reads:** Provides a more cost-effective read option, though recent writes may not be immediately reflected.
+### Công suất cung cấp
 
-Example calculations:
+Trong chế độ dung lượng được cung cấp, bạn chỉ định thông lượng đọc và ghi cần thiết. Phù hợp nhất cho các ứng dụng có workload có thể dự đoán được, chế độ này cho phép tối ưu hóa chi phí cho các mẫu lưu lượng truy cập ổn định. thông lượng được đo bằng đơn vị công suất:
 
-1. 9 strongly consistent reads per second for 4 KB items require 9 RCUs.
-2. 16 eventually consistent reads per second for 12 KB items require 24 RCUs.
-3. Writing 10 items per second at 2 KB each requires 20 WCUs.
-4. Writing 6 items per second at 4.5 KB each requires 30 WCUs.
+- **Đơn vị công suất đọc (RCU):** Một RCU cung cấp một lần đọc nhất quán mạnh mẽ mỗi giây (hoặc hai lần đọc cuối cùng nhất quán) cho các mục có kích thước tối đa 4 KB.
+- **Đơn vị công suất ghi (WCU):** Một WCU hỗ trợ một yêu cầu ghi mỗi giây cho các mục có kích thước tối đa 1 KB.
 
-The AWS Management Console includes a Capacity Calculator to help estimate RCUs and WCUs based on application requirements.
+#### Đọc tính nhất quán
 
-## Secondary Indexes
+- **Số lần đọc nhất quán cao:** Trả về phiên bản dữ liệu mới nhất, đảm bảo rằng lần đọc phản ánh ngay lập tức mọi lần ghi trước đó.
+- **ESố lần đọc nhất quán cuối cùng:** Cung cấp tùy chọn đọc hiệu quả hơn về mặt chi phí, mặc dù các lần ghi gần đây có thể không được phản ánh ngay lập tức.
 
-Each DynamoDB table contains uniquely identifiable items with a primary key. This primary key can be:
+Tính toán ví dụ:
 
-- **Simple:** A single partition key.
-- **Composite:** A partition key and a sort key, allowing multiple items with the same partition key to be stored together.
+1. 9 lần đọc nhất quán mạnh mẽ mỗi giây đối với các mục 4 KB yêu cầu 9 RCU.
+2. Cuối cùng, 16 lần đọc nhất quán mỗi giây đối với các mục 12 KB yêu cầu 24 RCU.
+3. Viết 10 mục mỗi giây ở tốc độ 2 KB mỗi mục cần 20 WCU.
+4. Viết 6 mục mỗi giây với dung lượng 4,5 KB, cần tổng cộng 30 WCU.
 
-### Global Secondary Indexes (GSIs)
+Bảng điều khiển quản lý AWS bao gồm Công cụ tính toán công suất để giúp ước tính RCU và WCU dựa trên yêu cầu ứng dụng.
 
-GSIs offer flexible access patterns by allowing queries on non-primary key attributes. They operate with independent provisioned capacity and can be added at any time, even to existing tables.
+## Chỉ số phụ
 
-#### Example: BlogPosts Table
+Mỗi bảng DynamoDB chứa các mục có thể nhận dạng duy nhất bằng khóa chính. Khóa chính này có thể là:
 
-**Primary Key:**
+- **Đơn giản:** Một khóa phân vùng duy nhất.
+- **Composite:** Một khóa phân vùng và một khóa sắp xếp, cho phép nhiều mục có cùng khóa phân vùng được lưu trữ cùng nhau.
 
-- **Partition Key:** `AuthorID` (unique identifier for each author).
-- **Sort Key:** `PostID` (unique identifier for each post).
+### Chỉ số thứ cấp toàn cầu (GSI)
 
-**Attributes:**
+GSI cung cấp các mẫu truy cập linh hoạt bằng cách cho phép truy vấn trên các thuộc tính khóa không chính. Chúng hoạt động với khả năng được cung cấp độc lập và có thể được thêm vào bất kỳ lúc nào, ngay cả vào các bảng hiện có.
+
+#### Ví dụ: Bảng BlogPosts
+
+**Khóa chính:**
+
+- **Khóa phân vùng:** `AuthorID` (mã định danh duy nhất cho mỗi tác giả).
+- **Khóa sắp xếp:** `PostID` (mã định danh duy nhất cho mỗi bài đăng).
+
+**Thuộc tính:**
 
 - `Title`, `Content`, `Category`, `PublishDate`
 
-**Global Secondary Index:** Allows queries based on `Category` and `PublishDate` to retrieve posts by category, sorted by publish date.
+**Global Chỉ mục phụ:** Cho phép truy vấn dựa trên `Category` và `PublishDate` để truy xuất các bài đăng theo danh mục, được sắp xếp theo ngày xuất bản.
 
-### Local Secondary Indexes (LSIs)
+### Chỉ số phụ cục bộ (LSI)
 
-LSIs enhance query flexibility within partitions by enabling additional sort key attributes while keeping the same partition key. Unlike GSIs, LSIs must be defined at table creation and share the partition key with the base table. LSIs allow up to five per table, offering access patterns by projecting additional non-key attributes for efficient querying. Important, LSI shares the same read and write capacity as the base table.
+LSI nâng cao tính linh hoạt của truy vấn trong các phân vùng bằng cách cho phép các thuộc tính khóa sắp xếp bổ sung trong khi vẫn giữ nguyên khóa phân vùng. Không giống như GSI, LSI phải được xác định khi tạo bảng và chia sẻ khóa phân vùng với bảng cơ sở. LSI cho phép tối đa năm trên mỗi bảng, cung cấp các mẫu truy cập bằng cách chiếu các thuộc tính không khóa bổ sung để truy vấn hiệu quả. Quan trọng, LSI có cùng khả năng đọc và ghi như bảng cơ sở.
 
-## Data Distribution
+## Phân phối dữ liệu
 
-Data in DynamoDB is distributed across multiple partitions based on the **partition key**. This distribution can lead to "hot partitions" if a small subset of partition keys receives the majority of traffic, potentially causing throttling issues. Optimizing partition key design, such as using **high-cardinality keys**, helps distribute load evenly across partitions to prevent hot partition problems.
+Dữ liệu trong DynamoDB được phân phối trên nhiều phân vùng dựa trên **khóa phân vùng**. Sự phân phối này có thể dẫn đến "phân vùng nóng" nếu một tập hợp con nhỏ các khóa phân vùng nhận được phần lớn lưu lượng truy cập, có khả năng gây ra sự cố điều tiết. Tối ưu hóa thiết kế khóa phân vùng, chẳng hạn như sử dụng ** phím có số lượng cao**, giúp phân phối tải đồng đều trên các phân vùng để ngăn ngừa sự cố phân vùng nóng.
 
-## Auto Scaling and Performance
+## Tự động mở rộng (Auto Scaling) và hiệu suất
 
- While DynamoDB Auto Scaling is effective for gradually adjusting capacity in response to changing access patterns, it might not always scale up quickly enough to accommodate sudden, massive spikes in traffic, such as those expected during a major sale event. Auto Scaling adjusts capacity units based on predefined utilization metrics and thresholds, which can introduce a lag between the onset of increased demand and the scaling action, potentially leading to Provisioned Throughput Exceptions during periods of rapid traffic increase.
+ Mặc dù DynamoDB Auto Scaling có hiệu quả trong việc điều chỉnh dần công suất để đáp ứng với việc thay đổi mô hình truy cập, nhưng không phải lúc nào nó cũng có thể mở rộng quy mô đủ nhanh để đáp ứng lưu lượng truy cập tăng đột ngột, lớn, chẳng hạn như những lưu lượng được mong đợi trong một sự kiện giảm giá lớn. Auto Scaling điều chỉnh các đơn vị công suất dựa trên các chỉ số và ngưỡng sử dụng được xác định trước, điều này có thể gây ra độ trễ giữa thời điểm bắt đầu nhu cầu tăng và hành động mở rộng quy mô, có khả năng dẫn đến Ngoại lệ thông lượng được cung cấp trong thời gian lưu lượng truy cập tăng nhanh.
 
-Application Auto Scaling with pre-defined schedules is ideal for this scenario, as it allows the company to automatically scale up DynamoDB capacity during known periods of high traffic and scale down during low-traffic times.
+Ứng dụng Auto Scaling với lịch trình được xác định trước là lý tưởng cho tình huống này, vì nó cho phép công ty tự động mở rộng quy mô công suất DynamoDB trong những khoảng thời gian đã biết có lưu lượng truy cập cao và giảm quy mô trong thời gian lưu lượng truy cập thấp.
 
-## Caching with DynamoDB Accelerator (DAX)
+## Bộ nhớ đệm với Bộ tăng tốc DynamoDB (DAX)
 
-As datasets grow, the primary key design remains crucial, but for read-intensive workloads, the implementation of an in-memory cache can be a game-changer in maintaining high performance.
+Khi các tập dữ liệu phát triển, thiết kế khóa chính vẫn rất quan trọng, nhưng đối với workload cần đọc nhiều, việc triển khai bộ nhớ đệm trong bộ nhớ có thể là yếu tố thay đổi cuộc chơi trong việc duy trì hiệu suất cao.
 
-DAX is an in-memory cache that reduces read times to microseconds for high-performance applications. It supports:
+DAX là bộ nhớ đệm trong bộ nhớ giúp giảm thời gian đọc xuống còn micro giây cho các ứng dụng hiệu suất cao. Nó hỗ trợ:
 
-- **Item Cache:** Caches items based on primary key values for GetItem requests.
-- **Query Cache:** Stores result sets for Query and Scan operations.
+- **Item Cache:** Lưu trữ các mục dựa trên các giá trị khóa chính cho các yêu cầu GetItem.
+- **Query Cache:** Lưu trữ các tập hợp kết quả cho các hoạt động Truy vấn và Quét.
 
-A DAX cluster consists of one or more nodes. Each node runs its own instance of the DAX caching software. One of the nodes serves as the primary node for the cluster. Additional nodes (if present) serve as read replicas.
+Cụm DAX bao gồm một hoặc nhiều nút. Mỗi nút chạy phiên bản riêng của phần mềm bộ nhớ đệm DAX. Một trong các nút đóng vai trò là nút chính cho cụm. Các nút bổ sung (nếu có) đóng vai trò là bản sao đọc.
 
-In a DAX cluster, throttling can occur if the request rate exceeds the capacity of the DAX cluster itself. Adding more nodes to the cluster increases its capacity and can help mitigate this issue or addin retry logic.
+Trong cụm DAX, việc điều tiết có thể xảy ra nếu tốc độ yêu cầu vượt quá khả năng của chính cụm DAX. Việc thêm nhiều nút hơn vào cụm sẽ tăng công suất của cụm và có thể giúp giảm thiểu sự cố này hoặc bổ sung logic thử lại.
 
-## Global Tables
+## Bảng toàn cầu
 
-DynamoDB’s global tables provide multi-Region, multi-active replication, making it ideal for globally distributed applications requiring low-latency access. Data changes propagate to all specified AWS regions, allowing users to access data with minimal delay from anywhere in the world.
+Các bảng toàn cầu của DynamoDB cung cấp khả năng sao chép đa vùng, đa hoạt động, khiến nó trở nên lý tưởng cho các ứng dụng phân tán toàn cầu yêu cầu truy cập có độ trễ thấp. Các thay đổi dữ liệu lan truyền đến tất cả các vùng AWS được chỉ định, cho phép người dùng truy cập dữ liệu với độ trễ tối thiểu từ mọi nơi trên thế giới.
 
-DynamoDB global tables are ideal for massively scaled applications with globally dispersed users. In such an environment, users expect very fast application performance. Global tables provide automatic multi-active replication to AWS Regions worldwide. They enable you to deliver low-latency data access to your users no matter where they are located.
+Các bảng toàn cầu DynamoDB lý tưởng cho các ứng dụng có quy mô lớn với người dùng phân tán trên toàn cầu. Trong môi trường như vậy, người dùng mong đợi hiệu suất ứng dụng rất nhanh. Các bảng toàn cầu cung cấp tính năng sao chép đa hoạt động tự động cho các Khu vực AWS trên toàn thế giới. Chúng cho phép bạn cung cấp quyền truy cập dữ liệu có độ trễ thấp cho người dùng của mình bất kể họ ở đâu.
 
-- **Monitoring:** You can use CloudWatch to observe the metric `ReplicationLatency`. This tracks the elapsed time between when an item is written to a replica table, and when that item appears in another replica in the global table. It’s expressed in milliseconds and is emitted for every source-Region and destination-Region pair. This metric is kept at the source Region. This is the only CloudWatch metric provided by Global Tables v2
+- **Monitoring:** Bạn có thể sử dụng CloudWatch để quan sát số liệu `ReplicationLatency`. Điều này theo dõi thời gian đã trôi qua kể từ khi một mục được ghi vào bảng bản sao cho đến khi mục đó xuất hiện trong một bản sao khác trong bảng chung. Nó được biểu thị bằng mili giây và được phát ra cho mọi cặp Vùng nguồn và Vùng đích. Số liệu này được lưu giữ tại Khu vực nguồn. Đây là số liệu CloudWatch duy nhất được cung cấp bởi Global Tables v2
 
-- **Time To Live (TTL):** With global tables you configure TTL in one Region, and that setting is auto replicated to the other Region(s). When an item is deleted via a TTL rule, that work is performed without consuming Write Units on the source table - but the target table(s) will incur Replicated Write Unit costs.
+- **Thời gian tồn tại (TTL):** Với các bảng chung, bạn định cấu hình TTL trong một Khu vực và cài đặt đó được tự động sao chép sang (các) Khu vực khác. Khi một mục bị xóa thông qua quy tắc TTL, công việc đó được thực hiện mà không tiêu tốn Đơn vị ghi trên bảng nguồn - nhưng (các) bảng đích sẽ phải chịu chi phí Đơn vị ghi được sao chép.
 
-- **Consistency:** Global tables employ a last-writer-wins reconciliation method to handle write conflicts, which can occur when multiple applications update the same item in different regions at the same time. This approach simplifies the design for developers by automatically resolving conflicts without the need for custom conflict resolution logic.
+- **Tính nhất quán:** Các bảng toàn cầu sử dụng phương pháp đối chiếu người viết cuối cùng sẽ thắng để xử lý xung đột ghi, điều này có thể xảy ra khi nhiều ứng dụng cập nhật cùng một mục ở các khu vực khác nhau cùng một lúc. Cách tiếp cận này đơn giản hóa thiết kế cho nhà phát triển bằng cách tự động giải quyết xung đột mà không cần logic giải quyết xung đột tùy chỉnh.
 
-- **Streams:** Each global table maintains its own DynamoDB Stream that captures all write operations performed on the table. This stream includes write activities from every region that forms part of the global table. If you want processed local writes but not replicated writes, you can add your own Region attribute to each item. Then you can use a Lambda event filter to invoke only the Lambda for writes in the local Region.
+- **Streams:** Mỗi bảng toàn cầu duy trì Luồng DynamoDB riêng của nó để ghi lại tất cả các thao tác ghi được thực hiện trên bảng. Luồng này bao gồm các hoạt động ghi từ mọi khu vực tạo thành một phần của bảng toàn cầu. Nếu bạn muốn ghi cục bộ được xử lý nhưng không muốn ghi sao chép, bạn có thể thêm thuộc tính Vùng của riêng mình vào từng mục. Sau đó, bạn có thể sử dụng bộ lọc sự kiện Lambda để chỉ gọi Lambda để ghi trong Khu vực cục bộ.
 
-## Streams
+## Luồng
 
-Amazon DynamoDB stream is an ordered flow of information about changes to items in Amazon DynamoDB table. When you enable a stream on a table, DynamoDB captures information about every modification to data items in the table. Whenever an application creates, updates, or deletes items in the table, DynamoDB Streams writes a stream record with the primary key attributes of the items that were modified. A stream record contains information about a data modification to a **single** item in a DynamoDB table. It can be chained with an AWS Lambda function that will be triggered to react to these changes.
+Luồng Amazon DynamoDB là luồng thông tin được sắp xếp theo thứ tự về các thay đổi đối với các mục trong bảng Amazon DynamoDB. Khi bạn bật luồng trên bảng, DynamoDB sẽ nắm bắt thông tin về mọi sửa đổi đối với các mục dữ liệu trong bảng. Bất cứ khi nào một ứng dụng tạo, cập nhật hoặc xóa các mục trong bảng, DynamoDB Streams sẽ ghi một bản ghi luồng với các thuộc tính khóa chính của các mục đã được sửa đổi. Bản ghi luồng chứa thông tin về việc sửa đổi dữ liệu đối với mục **single** trong bảng DynamoDB. Nó có thể được kết nối với chức năng AWS Lambda sẽ được kích hoạt để phản ứng với những thay đổi này.
 
-A stream consists of stream records. Each stream record represents a single data modification in the DynamoDB table to which the stream belongs. Each stream record is assigned a sequence number, reflecting the order in which the record was published to the stream.
+Một luồng bao gồm các bản ghi luồng. Mỗi bản ghi luồng thể hiện một sửa đổi dữ liệu duy nhất trong bảng DynamoDB mà luồng đó thuộc về. Mỗi bản ghi luồng được gán một số thứ tự, phản ánh thứ tự bản ghi được xuất bản lên luồng.
 
-Stream records are organized into groups, or shards. Each shard acts as a container for multiple stream records, and contains information required for accessing and iterating through these records. The stream records within a shard are removed automatically **after 24 hours**.
+Các bản ghi luồng được sắp xếp thành các nhóm hoặc shard. Mỗi shard hoạt động như một nơi chứa nhiều bản ghi luồng và chứa thông tin cần thiết để truy cập và lặp qua các bản ghi này. Các bản ghi luồng trong shard sẽ tự động bị xóa **sau 24 giờ**.
 
-You can enable a stream on a new table when you create it using the AWS CLI or one of the AWS SDKs. You can also enable or disable a stream on an existing table, or change the settings of a stream. DynamoDB Streams operates asynchronously, so there is no performance impact on a table if you enable a stream.
+Bạn có thể bật luồng trên bảng mới khi tạo luồng bằng AWS CLI hoặc một trong các SDK AWS. Bạn cũng có thể bật hoặc tắt luồng trên bảng hiện có hoặc thay đổi cài đặt của luồng. DynamoDB Streams hoạt động không đồng bộ, do đó không có tác động đến hiệu suất trên bảng nếu bạn bật luồng.
 
-AWS maintains separate endpoints for DynamoDB and DynamoDB Streams. To work with database tables and indexes, your application must access a DynamoDB endpoint. To read and process DynamoDB Streams records, your application must access a DynamoDB Streams endpoint in the same Region. To read and process a stream, your application must connect to a DynamoDB Streams endpoint and issue API requests.
+AWS duy trì các endpoint riêng biệt cho DynamoDB và DynamoDB Streams. Để làm việc với các bảng và chỉ mục cơ sở dữ liệu, ứng dụng của bạn phải truy cập endpoint DynamoDB. Để đọc và xử lý các bản ghi DynamoDB Streams, ứng dụng của bạn phải truy cập endpoint DynamoDB Streams trong cùng Khu vực. Để đọc và xử lý luồng, ứng dụng của bạn phải kết nối với endpoint DynamoDB Streams và đưa ra yêu cầu API.
 
-## PartiQL Support
+## Hỗ trợ PartiQL
 
-PartiQL, a SQL-compatible query language, provides a familiar SQL syntax for managing data in DynamoDB. Available through AWS Management Console, NoSQL Workbench, CLI, and DynamoDB APIs, PartiQL simplifies querying, updating, and deleting data for developers accustomed to SQL.
+PartiQL, ngôn ngữ truy vấn tương thích với SQL, cung cấp cú pháp SQL quen thuộc để quản lý dữ liệu trong DynamoDB. Có sẵn thông qua Bảng điều khiển quản lý AWS, NoSQL Workbench, CLI và DynamoDB API, PartiQL đơn giản hóa việc truy vấn, cập nhật và xóa dữ liệu cho các nhà phát triển đã quen với SQL.

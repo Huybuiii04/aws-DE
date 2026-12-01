@@ -1,81 +1,113 @@
-# Amazon Athena
+# Amazon Athena — Note ôn thi AWS DEA-C01
 
-Amazon Athena is a serverless interactive query service that simplifies data analysis by allowing users to run SQL queries directly on data stored in Amazon Simple Storage Service (S3). Athena is highly scalable and cost-effective, enabling querying of large datasets without the need for complex infrastructure or resource management.
+## Ôn nhanh trước khi thi
 
-Athena allows you to execute ad-hoc SQL queries on your S3 data using standard SQL syntax. By simply pointing Athena at your S3 data and running queries, you can quickly analyze large datasets and obtain results in seconds. Athena automatically scales based on data volume and query complexity, and you only pay for the data scanned.
+| Dấu hiệu trong đề | Điều cần nhớ |
+| --- | --- |
+| Chạy SQL ad hoc trên log hoặc file đã nằm trong S3 | **Athena chạy SQL, S3 giữ file, Glue Data Catalog giữ metadata.** Crawler có thể dò schema và partition. |
+| Giảm chi phí Athena SQL on-demand | **Giảm byte quét.** Dùng Parquet/ORC nén, chỉ `SELECT` cột cần đọc và `WHERE` trên cột partition. `LIMIT` riêng lẻ không bảo đảm giảm scan. |
+| Chuyển CSV sang Parquet để truy vấn nhiều lần | Dùng **CTAS** để tạo bảng mới và ghi file từ `SELECT`. Với CTAS kiểu Hive, đặt cột partition cuối danh sách `SELECT`. |
+| Thêm partition mới hoặc trả lời vì sao query chậm | **Pruning** bỏ qua partition theo bộ lọc. **Projection** suy ra đường dẫn theo quy luật. **Glue partition index** tăng tốc tra partition đã đăng ký. |
+| Partition trên S3 và Catalog lệch nhau | `MSCK REPAIR TABLE` chỉ **thêm** partition kiểu Hive còn thiếu. Biết chính xác đường dẫn thì dùng `ADD PARTITION ... LOCATION`. Xóa metadata cũ bằng `DROP PARTITION`. |
+| Chặn truy vấn quá lớn và báo tổng lượng quét | **Per-query limit** hủy query vượt ngưỡng. **Workgroup threshold** theo dõi tổng lượng quét và có thể gửi cảnh báo CloudWatch/SNS. |
+| Dashboard chạy lại cùng SQL, chấp nhận kết quả cũ | **Query Result Reuse** dùng lại kết quả đủ điều kiện trong cùng workgroup, trong giới hạn tuổi cấu hình. Dữ liệu nguồn thay đổi vẫn có thể nhận kết quả cũ. |
+| Chỉ cho analyst xem một số hàng/cột | Dùng **Lake Formation** cho quyền trên bảng nguồn. Nếu lưu kết quả vào S3 của bạn, kiểm soát riêng quyền đọc prefix kết quả và quyền KMS nếu áp dụng. |
+| Join S3 với nguồn ngoài hoặc upsert dữ liệu trên S3 | **Federated Query** dùng connector để đọc nguồn ngoài. **Iceberg** hỗ trợ `MERGE INTO`, `UPDATE`, `DELETE` và time travel. |
 
-A key feature of Athena is its integration with **AWS Glue**, which facilitates seamless data integration and metadata management. When data is cataloged by AWS Glue crawlers, metadata such as table definitions, schema, and location are stored in the AWS Glue Data Catalog. This enables Athena to understand the data's format (e.g., CSV, Parquet, ORC) and query it efficiently.
+## 1. Athena dùng để làm gì?
 
-## Supported Data Formats
+**Athena là dịch vụ serverless chạy SQL trực tiếp trên dữ liệu**, thường là file trong Amazon S3. Ví dụ, khi cần điều tra CloudTrail logs của hôm qua, có thể chạy SQL trên log trong S3 mà không cần nạp vào data warehouse trước. Các tình huống tương tự gồm phân tích VPC Flow Logs, AWS Cost and Usage Reports và khám phá data lake. Kết quả cũng có thể làm nguồn cho dashboard QuickSight. [Tổng quan Athena](https://docs.aws.amazon.com/athena/latest/ug/what-is.html) · [Đề cương DEA-C01](https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html)
 
-One of the strengths of Amazon Athena is its support for a wide variety of data formats. This flexibility allows users to analyze data in many forms, whether it’s structured, semi-structured, or unstructured. Below are the most commonly used formats supported by Athena:
+| Thành phần | Vai trò |
+| --- | --- |
+| Amazon S3 | Chứa file dữ liệu thật. |
+| AWS Glue Data Catalog | Lưu metadata như schema, vị trí S3, định dạng và partition của bảng. Glue crawler có thể dò và đăng ký metadata. Cũng có thể khai báo bảng bằng DDL. |
+| Amazon Athena | Dùng metadata để đọc file và chạy SQL. Schema được áp dụng khi đọc (**schema-on-read**). |
+| Query results | Có thể lưu trong bucket S3 của bạn hoặc dùng **managed query results** của Athena. Đích kết quả và vị trí dữ liệu nguồn là hai cấu hình riêng. |
 
-1. **CSV and TSV**: These are simple, text-based formats that are widely used and easy to understand. While CSV (Comma-Separated Values) and TSV (Tab-Separated Values) are not the most efficient for very large datasets due to their lack of indexing and compression, they are still a popular choice for smaller datasets and quick data exchanges. However, for larger datasets, these formats can lead to longer query times and higher storage costs.
+[Tạo bảng Athena](https://docs.aws.amazon.com/athena/latest/ug/creating-tables.html) · [Lưu kết quả truy vấn](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
 
-2. **JSON**: JSON (JavaScript Object Notation) allows for the storage of unstructured or semi-structured data, such as logs, events, or configuration files. One of the key features of JSON is its ability to store nested data, making it suitable for representing complex hierarchical structures. Athena natively supports querying nested JSON data directly, which means you can parse and filter data within these nested structures without needing to transform it into a flat schema first.
+| Đề bài cần | Chọn |
+| --- | --- |
+| SQL ad hoc trên file đã nằm trong S3, ít quản trị | **Athena** |
+| Khám phá schema và đăng ký metadata | **Glue crawler → Glue Data Catalog** |
+| Biến đổi dữ liệu định kỳ bằng pipeline ETL được quản lý | **AWS Glue ETL** |
+| Data warehouse cho BI với workload SQL lặp lại, cần phục vụ nhiều truy vấn đồng thời | **Amazon Redshift** |
+| Truy vấn dữ liệu S3 từ workload đang chạy trên Redshift | **Redshift Spectrum** qua external table |
+| Phân quyền chi tiết trên bảng data lake | **Lake Formation** cho quyền đọc ở cấp bảng, cột hoặc hàng |
 
-3. **Parquet and ORC**: Both Parquet and ORC (Optimized Row Columnar) are columnar storage formats that significantly improve query performance by allowing Athena to scan only the relevant columns of data. This reduces the amount of data scanned and, by extension, lowers the associated query costs. These formats are highly splittable, meaning they can be processed in parallel, making them ideal for large-scale data analysis. The columnar nature of these formats makes them particularly well-suited for analytical workloads, such as aggregations, filtering, and scanning large datasets efficiently.
+[Glue](aws_glue.md) · [Redshift](../databases/amazon_redshift.md) · [Lake Formation](aws_lake_formation.md)
 
-4. **Avro**: Avro is another splittable format that is well-suited for use cases involving data streams or datasets that evolve over time. It supports schema evolution, meaning that you can modify the structure of your data as your application or use case changes without needing to rewrite historical data. Avro is often used in streaming data systems, such as log data or Kafka streams, due to its compactness and ability to handle large volumes of data while maintaining schema consistency across the data pipeline.
+## 2. Tối ưu chi phí và hiệu năng
 
-## Use Cases
+Athena SQL **on-demand** tính phí theo lượng dữ liệu scan. Dùng đơn giá đề cho khi tính chi phí. Với **Capacity Reservations**, chi phí SQL dựa trên năng lực xử lý đã đặt, tính bằng DPU theo thời gian. [Athena pricing](https://aws.amazon.com/athena/pricing/)
 
-Athena’s flexibility in handling different data formats, combined with its serverless architecture, makes it suitable for a wide range of data analysis scenarios. Below are some key use cases where Athena provides clear benefits:
+| Dấu hiệu trong đề | Cách xử lý | Vì sao |
+| --- | --- | --- |
+| CSV hoặc JSON lớn, truy vấn thường chỉ cần vài cột | Chuyển sang **Parquet hoặc ORC**, nén file và chỉ chọn cột cần đọc | Định dạng cột giúp bỏ qua cột không dùng. Nén giảm dung lượng đọc. |
+| Truy vấn hay lọc theo ngày hoặc vùng | Partition theo khóa thường lọc và đặt điều kiện `WHERE` trực tiếp trên khóa đó | **Partition pruning** bỏ qua các prefix ngoài phạm vi. |
+| Hàng nghìn file nhỏ trong một partition | Gộp file nhỏ (compaction) | Giảm chi phí liệt kê và mở nhiều file, kể cả khi tổng số byte tương đương. |
+| Dashboard lặp lại cùng SQL và chấp nhận dữ liệu trễ | **Query Result Reuse** với tuổi tối đa phù hợp | Khi truy vấn đủ điều kiện trong cùng workgroup, Athena trả kết quả cũ mà không chạy lại. |
+| Đọc file JSON nhưng lỗi parse | Chọn **JSON SerDe** phù hợp với cách file được ghi | SerDe quyết định cách Athena diễn giải file. Hive JSON SerDe và OpenX JSON SerDe thường cần mỗi JSON record nằm trên một dòng. |
 
-1. **Log Data and Cost Analysis**: Athena is commonly used to query and analyze log data, such as application logs, AWS CloudTrail logs, and VPC Flow Logs. It is particularly well-suited for troubleshooting, monitoring infrastructure, and understanding user behavior. Since logs are often stored in Amazon S3 in formats like JSON or CSV, Athena can be used to quickly run ad-hoc queries on this data without needing to move or pre-process it. This makes Athena ideal for operational use cases where you need quick insights into system behavior or performance issues.
+[Tối ưu dữ liệu cho Athena](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html) · [JSON SerDe](https://docs.aws.amazon.com/athena/latest/ug/json-serde.html) · [Query Result Reuse](https://docs.aws.amazon.com/athena/latest/ug/reusing-query-results.html)
 
-2. **Cost and Usage Analysis**: Athena can be used to query data from AWS Cost and Usage Reports stored in S3, helping organizations optimize their cloud spending. This use case includes analyzing costs across different services, accounts, or resources, allowing businesses to monitor and control their AWS usage over time.
+Ví dụ, bảng `events_parquet` có 30 partition ngày, mỗi ngày 10 GB. Lọc một ngày giúp loại 29 partition, trước khi tính phần tiết kiệm từ việc chỉ đọc hai cột Parquet. `LIMIT` một mình không bảo đảm giảm scan tương đương. [Tối ưu dữ liệu cho Athena](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html)
 
-3. **Business Intelligence (BI) and Reporting**: Athena also plays a critical role in business intelligence and reporting workflows. It allows organizations to directly query data stored in Amazon S3, eliminating the need to transfer data into a traditional data warehouse. Athena can seamlessly integrate with BI tools such as Amazon QuickSight, Tableau, or Power BI, enabling teams to generate insights, reports, and dashboards directly from their S3-stored datasets.
+```sql
+SELECT user_id, event_type
+FROM events_parquet
+WHERE dt = '2026-11-30';
+```
 
-4. **Data Lake Exploration**: Data lakes are often made up of large, unstructured, or semi-structured datasets, and Athena is an excellent tool for ad-hoc querying in such environments. It enables data scientists, analysts, and engineers to explore data lakes directly, without the need to load data into a more structured database or predefine a schema. This means that you can run flexible queries on diverse datasets—whether it’s raw data from IoT sensors, social media data, or customer behavior logs—without worrying about the upfront costs or effort of transforming and moving the data.
+**Phân biệt định dạng file với định dạng bảng.** CSV/TSV là dữ liệu phân tách theo dòng. JSON phù hợp với log có trường lồng nhau. Avro là định dạng theo hàng hỗ trợ schema evolution. Parquet và ORC là định dạng cột. Iceberg là **định dạng bảng** quản lý metadata và snapshot cho tập file dữ liệu, có thể dùng Parquet bên dưới. [Định dạng và SerDe](https://docs.aws.amazon.com/athena/latest/ug/supported-serdes.html) · [Athena với Iceberg](https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html)
 
-## Optimizing Queries and Reducing Costs
+## 3. Partition, Catalog và CTAS
 
-Athena charges are based on the data scanned by queries, at a rate of $5 per terabyte. To optimize costs, consider the following strategies:
+Với bảng Hive có partition `dt`, prefix `s3://example-bucket/events/dt=2026-11-30/` chứa file của một ngày. Khi có file mới trong partition đã đăng ký, Athena có thể truy vấn qua vị trí hiện có. Khi có **partition mới**, bảng dùng metadata Catalog cần đăng ký thêm partition, trừ khi dùng projection. [Partition trong Athena](https://docs.aws.amazon.com/athena/latest/ug/partitions.html)
 
-- **Data Compression**: Compress datasets to reduce the amount of data scanned. Formats like Parquet and ORC are efficient for Athena as they are compact and columnar, enabling Athena to scan only the necessary columns.
+| Tình huống | Cách xử lý |
+| --- | --- |
+| Đã có nhiều prefix kiểu Hive `key=value`, cần phát hiện và đăng ký ban đầu | `MSCK REPAIR TABLE events` quét prefix và **chỉ thêm** partition còn thiếu. |
+| Pipeline biết chính xác ngày và prefix mới, kể cả đường dẫn kiểu `2026/11/30/` | `ALTER TABLE ADD IF NOT EXISTS PARTITION` kèm `LOCATION`, hoặc đăng ký qua Glue API. |
+| Đã xóa partition trên S3 và cần bỏ metadata cũ | `ALTER TABLE DROP PARTITION`. |
+| Có nhiều partition với đường dẫn theo quy luật, ví dụ mỗi giờ có thêm log | **Partition projection** để Athena tính giá trị và đường dẫn từ table properties, bỏ bước tra metadata từng partition. Projection kém hiệu quả nếu phần lớn partition dự kiến trống. |
+| Cần giữ partition trong Glue Catalog và giảm thời gian tra cứu metadata | **Glue partition index** và bật `partition_filtering.enabled` cho bảng Athena. |
 
-- **Partitioning Data**: Partition data in S3 based on commonly queried columns (e.g., date, region) to scan only relevant partitions, improving performance and reducing costs. Athena performs better with fewer large files than with many small files.
+**Pruning** chọn partition cần đọc bằng bộ lọc trong SQL. **Projection** tính danh sách và đường dẫn partition từ quy luật. **Partition index** tăng tốc tra partition đã đăng ký. [MSCK REPAIR TABLE](https://docs.aws.amazon.com/athena/latest/ug/msck-repair-table.html) · [Partition projection](https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html) · [Glue partition indexes](https://docs.aws.amazon.com/glue/latest/dg/partition-indexes.html)
 
-- **CTAS (Create Table As Select)**: The CTAS operation allows you to create new tables from the results of a `SELECT` query, ideal for transforming data (e.g., converting CSV to Parquet or creating summary tables), reducing the need for future scans.
+**CTAS** (`CREATE TABLE AS SELECT`) tạo bảng mới và ghi file từ kết quả `SELECT`. Dùng khi cần chuyển CSV sang Parquet, lọc dữ liệu hoặc tạo bảng tổng hợp cho truy vấn sau. Ví dụ giả định `events_raw` có `dt` dạng chuỗi và cột partition nằm cuối `SELECT` theo yêu cầu của CTAS kiểu Hive. [Cú pháp CTAS](https://docs.aws.amazon.com/athena/latest/ug/create-table-as.html)
 
-- **Query Result Reuse**: Reuse previously executed query results by setting an expiration time, which helps avoid re-scanning data for identical queries, particularly useful for regular reports or dashboards.
+```sql
+CREATE TABLE events_parquet
+WITH (
+    format = 'PARQUET',
+    partitioned_by = ARRAY['dt']
+) AS
+SELECT user_id, event_type, dt
+FROM events_raw;
+```
 
-- **JSON SerDe Library**: Use the JSON SerDe library to parse JSON data, enabling Athena to create a table for querying structured JSON data.
+## 4. Workgroup, phân quyền và giám sát
 
-## Enhancing Security and Access Control
+- **Workgroup** tách workload, lịch sử query và cấu hình kết quả theo nhóm. Có thể buộc truy vấn dùng cấu hình của workgroup, như vị trí S3 và mã hóa cho kết quả do bạn quản lý. [Athena workgroups](https://docs.aws.amazon.com/athena/latest/ug/workgroups-create-update-delete.html)
+- **Giới hạn mỗi truy vấn** hủy query vượt ngưỡng byte scan. **Ngưỡng tổng theo workgroup** theo dõi lượng scan theo giờ hoặc ngày và có thể gửi cảnh báo qua CloudWatch/SNS. Vượt ngưỡng tổng không tự dừng toàn bộ query. [Data usage controls](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html)
+- **IAM và S3** kiểm soát quyền gọi Athena, truy cập Glue Catalog, dữ liệu nguồn và kết quả. Kiểm tra quyền KMS nếu dùng khóa SSE-KMS. Nếu kết quả nằm trong S3 của bạn, quyền `s3:GetObject` trên prefix kết quả có thể cho phép đọc file trực tiếp dù `athena:GetQueryResults` bị từ chối. [IAM cho Athena](https://docs.aws.amazon.com/athena/latest/ug/security-iam-athena.html) · [Quyền đọc query results](https://docs.aws.amazon.com/athena/latest/ug/querying.html)
+- **Lake Formation** áp dụng quyền đọc chi tiết cho dữ liệu được quản trị trong data lake. Prefix kết quả truy vấn trong bucket riêng vẫn cần quyền S3 riêng. [Athena với Lake Formation](https://docs.aws.amazon.com/lake-formation/latest/dg/athena-lf.html)
 
-Athena integrates with **AWS Identity and Access Management (IAM)** for fine-grained access control, allowing you to define who can query data and access specific S3 data. Additional security measures include S3 bucket policies, SSL encryption for data in transit, and encryption for data at rest using options like SSE-S3, SSE-KMS, or client-side encryption.
+## 5. Các tính năng cần nhận diện
 
-## User Defined Functions (UDFs)
+- **Federated Query** dùng data source connector để chạy SQL trên nguồn như RDS, Redshift hoặc DynamoDB, kể cả join với bảng S3. Nhiều connector dùng Lambda. Phù hợp khi cần đọc tại nguồn mà không xây ETL trước. [Athena Federated Query](https://docs.aws.amazon.com/athena/latest/ug/federated-queries.html)
+- **Apache Iceberg** hỗ trợ snapshot, time travel (`FOR TIMESTAMP AS OF`, `FOR VERSION AS OF`) và thao tác cấp bản ghi. Trong Athena engine v3, dùng `MERGE INTO` cho upsert theo khóa, `UPDATE` hoặc `DELETE` khi cần sửa/xóa dòng. `OPTIMIZE` gộp file và `VACUUM` hết hạn snapshot, dọn file không còn tham chiếu. Giữ snapshot đủ lâu nếu cần time travel. [Athena với Iceberg](https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html) · [Bảo trì Iceberg](https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg-data-optimization.html)
+- **UDF** dùng Lambda để chạy hàm tùy chỉnh mà SQL gọi. Connector phục vụ đọc nguồn dữ liệu, còn UDF xử lý giá trị trong truy vấn. [Athena UDF](https://docs.aws.amazon.com/athena/latest/ug/querying-udf.html)
+- **Athena for Apache Spark** dùng Spark workgroup và notebook để chạy PySpark tương tác. Nhận diện khi đề yêu cầu notebook hoặc xử lý bằng Spark. [Athena for Apache Spark](https://docs.aws.amazon.com/athena/latest/ug/notebooks-spark.html)
 
-Athena supports **User Defined Functions (UDFs)**, which allow you to create custom functions within AWS Lambda and invoke them in SQL queries. UDFs enable encapsulation of complex logic (e.g., geospatial indexing), extending Athena’s functionality beyond standard SQL operations.
+## 6. Tự kiểm tra trước khi thi
 
-## MSCK REPAIR TABLE
-
-When partitions in Amazon S3 are added or modified, Athena’s metadata must be updated. The `MSCK REPAIR TABLE` command synchronizes table metadata with S3 data by scanning directories for new partitions, ensuring that queries include the latest data.
-
-## Athena Workgroups
-
-Athena **Workgroups** allow you to organize and manage query execution by segregating query history and user access into logical groups. Workgroups support data usage controls, query authorization, and cost management.
-
-One of the most powerful features of workgroups is the ability to enforce cost controls by setting limits on the amount of data that can be scanned in a workgroup. When the limit is reached, Athena automatically stops executing queries until the next cycle or until the limit is increased. This helps prevent unexpected costs, making it easier to manage query budgets across different departments.
-
-## Federated Queries for Real-Time Analytics
-
-Athena supports **federated queries**, allowing you to query data across multiple sources, including Amazon RDS, Redshift, DynamoDB, and S3. This enables real-time analysis without the need for complex ETL processes or moving data between systems. Federated queries in Athena use SQL and PartiQL to integrate with different data sources, making it ideal for applications that require up-to-the-minute analysis from multiple databases.
-
-## ACID Transactions
-
-Athena now supports ACID (Atomicity, Consistency, Isolation, Durability) transactions, which ensure data integrity during complex workflows involving inserts, updates, deletes, and merges. This feature is enabled by integration with the AWS Glue Data Catalog and supports modern table formats such as Apache Iceberg.
-
-Apache Iceberg is an open table format designed for large analytic datasets. It supports advanced data lake operations such as time travel queries, schema evolution, and record-level operations (insert, update, delete). With Athena’s support for Iceberg, you can view data as it existed at a specific point in time, modify schemas without interrupting ongoing queries, and even roll back to previous versions of your data.
-
-However, implementing ACID transactions with Athena requires careful performance optimization. Operations like data optimization (using the OPTIMIZE command) and consolidation of small files into larger ones can help maintain performance while ensuring data consistency across operations.
-
-## Amazon Athena Notebooks
-
-Amazon Athena Notebooks provides an interactive environment where you can write and execute Apache Spark code using Python. These notebooks combine SQL queries, calculations, and visualizations in one place, making it easier to perform advanced analytics on your data. You can chain SQL queries, create complex transformations, and visualize the results, all within the same notebook.
-
-For teams that need to perform iterative exploration or complex data manipulations, Athena Notebooks, coupled with Apache Spark, offers a powerful platform for data science workflows and analytics.
+1. **Có 365 ngày log CSV. Báo cáo chỉ đọc hai cột của hôm qua. Làm sao giảm scan?** Ghi Parquet nén, partition theo ngày, lọc trực tiếp cột partition và chỉ chọn hai cột cần dùng.
+2. **Log mới mỗi giờ theo đường dẫn cố định. Cần truy vấn partition mới ngay, không chạy crawler. Chọn gì?** Partition projection với quy luật thời gian và template S3 tương ứng.
+3. **Pipeline biết prefix của từng partition, nhưng prefix không theo dạng `key=value`. Chọn gì?** Dùng `ALTER TABLE ADD PARTITION ... LOCATION` để khai báo mapping.
+4. **Hủy query vượt 100 GB và gửi cảnh báo nếu cả nhóm scan quá 1 TB/ngày. Cần gì?** Per-query scan limit 100 GB và ngưỡng workgroup theo ngày, với CloudWatch/SNS.
+5. **Dashboard chạy lại cùng câu SQL trong cùng workgroup. Dữ liệu được phép trễ 30 phút. Chọn gì?** Bật Query Result Reuse với tuổi tối đa 30 phút. Athena có thể trả kết quả cũ trong khoảng này ngay cả khi nguồn đã đổi.
+6. **Nạp CDC lên S3, cần upsert và xem trạng thái bảng tại snapshot cũ. Chọn gì?** Bảng Iceberg, `MERGE INTO` và time travel.
+7. **Analyst chỉ được xem một số cột và hàng. Kiểm tra gì ngoài quyền chạy Athena?** Dùng quyền đọc chi tiết của Lake Formation, đồng thời kiểm soát quyền đọc file kết quả trên S3.

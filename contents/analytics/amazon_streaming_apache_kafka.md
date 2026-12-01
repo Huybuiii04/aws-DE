@@ -1,101 +1,112 @@
 # Amazon Managed Streaming for Apache Kafka (Amazon MSK)
 
-Amazon Managed Streaming for Apache Kafka (Amazon MSK) is a fully managed AWS service designed to simplify the process of building and running applications that leverage Apache Kafka for streaming data. Apache Kafka is a widely used open-source platform for constructing real-time data pipelines and streaming applications, capable of high-throughput, low-latency data processing. With Amazon MSK, users can utilize Kafka’s APIs to seamlessly integrate with data lakes, synchronize databases, and power machine learning and analytics applications—offering an alternative to AWS Kinesis for streaming data solutions.
+## Note ôn thi DEA-C01
 
-Amazon MSK uses Amazon EC2 instances to host Kafka brokers in a managed cluster. Each broker is a server responsible for maintaining Kafka topics and partitions, storing published data, and allowing consumers to read from these partitions. By using Amazon MSK, customers get a managed Kafka cluster that automates deployment, scaling, and maintenance while enabling users to work with Kafka's native APIs.
+- **Chọn Amazon MSK** khi hệ thống cần giao thức, API và hệ sinh thái Apache Kafka. Producer ghi vào topic, partition cho phép xử lý song song, consumer group theo dõi offset. Nhiều group có thể đọc cùng topic độc lập.
+- **MSK Connect** chạy Kafka Connect connector để đưa dữ liệu vào/ra Kafka. **MSK Serverless** tự quản lý năng lực broker. **Provisioned** phù hợp khi cần kiểm soát cấu hình broker và hạ tầng nhiều hơn.
+- **Sự cố**: consumer lag tăng thì kiểm tra tốc độ xử lý và độ lệch giữa partition. Tăng số consumer trong group chỉ tăng song song đến số partition có thể gán. IAM hoặc cơ chế Kafka hỗ trợ khác do loại cluster và cấu hình quyết định.
+- **Tự kiểm tra.** Đội đã có Kafka producer và sink connector, cần chuyển lên AWS ít sửa code? Dùng MSK và MSK Connect.
 
-## Key Features and Capabilities
+[Amazon MSK](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html)
 
-### 1. High Availability and Durability
+---
 
-Amazon MSK is architected to ensure high availability and durability:
+Amazon Managed Streaming for Apache Kafka (Amazon MSK) là dịch vụ AWS được quản lý hoàn toàn được thiết kế để đơn giản hóa quá trình xây dựng và chạy các ứng dụng tận dụng Apache Kafka để truyền dữ liệu. Apache Kafka là một nền tảng nguồn mở được sử dụng rộng rãi để xây dựng các đường truyền dữ liệu thời gian thực và các ứng dụng phát trực tuyến, có khả năng xử lý dữ liệu thông lượng cao, độ trễ thấp. Với Amazon MSK, người dùng có thể sử dụng API của Kafka để tích hợp liền mạch với các hồ dữ liệu, đồng bộ hóa cơ sở dữ liệu cũng như hỗ trợ các ứng dụng phân tích và học máy—cung cấp giải pháp thay thế cho AWS Kinesis để truyền phát các giải pháp dữ liệu.
 
-- **Multi-AZ Data Replication:** Data is automatically replicated across multiple availability zones (AZs) within a region, ensuring resilience to hardware failures and supporting continuous operations.
-- **Scalability:** Amazon MSK supports both vertical and horizontal scaling, allowing for changes in cluster size without causing downtime, making it highly adaptable to varying data processing demands.
+Amazon MSK sử dụng các phiên bản Amazon EC2 để lưu trữ các broker Kafka trong một cụm được quản lý. Mỗi broker là một máy chủ chịu trách nhiệm duy trì các chủ đề và phân vùng Kafka, lưu trữ dữ liệu đã xuất bản và cho phép consumer đọc từ các phân vùng này. Bằng cách sử dụng Amazon MSK, khách hàng sẽ có được cụm Kafka được quản lý, tự động triển khai, mở rộng quy mô và bảo trì đồng thời cho phép người dùng làm việc với API gốc của Kafka.
 
-### 2. Kafka Ecosystem Compatibility
+## Các tính năng và khả năng chính
 
-Amazon MSK provides full compatibility with the open-source Apache Kafka ecosystem. It enables control-plane operations (like creating, updating, and deleting clusters) and supports native Kafka data-plane operations (such as producing and consuming data). The use of open-source Kafka versions allows for seamless integration with existing Kafka tools, plugins, and applications without requiring changes to existing code.
+### 1. Tính sẵn sàng và độ bền cao
 
-### 3. Flexible Message Size Configuration
+Amazon MSK được thiết kế để đảm bảo tính khả dụng và độ bền cao:
 
-By default, Amazon MSK sets a maximum message size of 1 MB, consistent with common Kafka configurations. However, users can adjust this limit if their applications require larger messages, making it suitable for use cases involving large data sets per message.
+- **Multi-AZ Sao chép dữ liệu:** Dữ liệu được sao chép tự động trên nhiều vùng sẵn sàng (AZ) trong một khu vực, đảm bảo khả năng phục hồi khi xảy ra lỗi phần cứng và hỗ trợ các hoạt động liên tục.
+- **Khả năng mở rộng:** Amazon MSK hỗ trợ cả tỷ lệ dọc và ngang, cho phép thay đổi kích thước cụm mà không gây ra thời gian chết, giúp nó có khả năng thích ứng cao với các nhu cầu xử lý dữ liệu khác nhau.
 
-## Access Control and Security
+### 2. Khả năng tương thích hệ sinh thái Kafka
 
-Amazon MSK offers a granular permissions model using Apache Kafka’s Access Control Lists (ACLs). This system specifies which applications can read from or write to particular topics, providing a secure and precise mechanism for access control. Access control settings follow this format:
+Amazon MSK cung cấp khả năng tương thích hoàn toàn với hệ sinh thái Apache Kafka nguồn mở. Nó cho phép các hoạt động trên mặt phẳng điều khiển (như tạo, cập nhật và xóa các cụm) và hỗ trợ các hoạt động trên mặt phẳng dữ liệu Kafka gốc (chẳng hạn như sản xuất và tiêu thụ dữ liệu). Việc sử dụng các phiên bản Kafka nguồn mở cho phép tích hợp liền mạch với các công cụ, plugin và ứng dụng Kafka hiện có mà không yêu cầu thay đổi mã hiện có.
 
-- **Principal P is [Allowed/Denied] Operation O From Host H on any Resource R matching ResourcePattern RP**
+### 3. Cấu hình kích thước tin nhắn linh hoạt
 
-By default, Amazon MSK sets `allow.everyone.if.no.acl.found` to `true`, meaning that if no ACLs are set on a resource, all principals have access to it. However, ACLs can be customized to restrict access, particularly useful in scenarios where security policies or microservice architectures demand strict isolation between services.
+Theo mặc định, Amazon MSK đặt kích thước tin nhắn tối đa là 1 MB, phù hợp với các cấu hình Kafka phổ biến. Tuy nhiên, người dùng có thể điều chỉnh giới hạn này nếu ứng dụng của họ yêu cầu tin nhắn lớn hơn, giúp nó phù hợp với các trường hợp sử dụng liên quan đến tập dữ liệu lớn trên mỗi tin nhắn.
 
-For example, in cases where a microservice begins receiving unintended data from other services, ACLs can be configured to restrict access to each Amazon MSK topic, preventing unauthorized data access and ensuring a secure data flow for each microservice.
+## Kiểm soát truy cập và bảo mật
 
-## MSK Connect
+Amazon MSK cung cấp mô hình quyền chi tiết bằng cách sử dụng Danh sách kiểm soát truy cập (ACL) của Apache Kafka. Hệ thống này chỉ định ứng dụng nào có thể đọc hoặc ghi vào các chủ đề cụ thể, cung cấp cơ chế an toàn và chính xác để kiểm soát truy cập. Cài đặt kiểm soát truy cập tuân theo định dạng sau:
 
-Amazon MSK includes **MSK Connect**, an extension that simplifies moving data in and out of Kafka clusters. Built on Kafka Connect (v2.7.1), MSK Connect allows users to deploy managed connectors that integrate Kafka with databases, file systems, and search indexes. Popular use cases include:
+- **Principal P là [Được phép/Từ chối] Hoạt động O Từ Máy chủ H trên bất kỳ Tài nguyên R nào khớp với ResourcePattern RP**
 
-- **Amazon S3 and OpenSearch Integration:** MSK Connect includes connectors for moving data to/from Amazon S3 and Amazon OpenSearch Service.
-- **Third-Party and Custom Connectors:** Supports connectors from partners, such as Debezium, which can capture database change logs for Kafka processing.
+Theo mặc định, Amazon MSK đặt `allow.everyone.if.no.acl.found` thành `true`, nghĩa là nếu không có ACL nào được đặt trên tài nguyên thì tất cả chủ thể đều có quyền truy cập vào tài nguyên đó. Tuy nhiên, ACL có thể được tùy chỉnh để hạn chế quyền truy cập, đặc biệt hữu ích trong các trường hợp mà chính sách bảo mật hoặc kiến trúc vi dịch vụ yêu cầu sự cách ly nghiêm ngặt giữa các dịch vụ.
 
-MSK Connect automatically scales with the workload and offers a pay-as-you-go pricing model, minimizing operational costs by only charging for resources used.
+Ví dụ: trong trường hợp một vi dịch vụ bắt đầu nhận dữ liệu ngoài ý muốn từ các dịch vụ khác, ACL có thể được định cấu hình để hạn chế quyền truy cập vào từng chủ đề Amazon MSK, ngăn chặn việc truy cập dữ liệu trái phép và đảm bảo luồng dữ liệu an toàn cho từng vi dịch vụ.
+
+## MSK Kết nối
+
+Amazon MSK bao gồm **MSK Connect**, một tiện ích mở rộng giúp đơn giản hóa việc di chuyển dữ liệu vào và ra khỏi cụm Kafka. Được xây dựng trên Kafka Connect (v2.7.1), MSK Connect cho phép người dùng triển khai các trình kết nối được quản lý tích hợp Kafka với cơ sở dữ liệu, hệ thống tệp và chỉ mục tìm kiếm. Các trường hợp sử dụng phổ biến bao gồm:
+
+- **Amazon S3 và Tích hợp OpenSearch:** MSK Connect bao gồm các trình kết nối để di chuyển dữ liệu đến/từ Amazon S3 và Amazon OpenSearch Service.
+- **Trình kết nối tùy chỉnh và bên thứ ba:** Hỗ trợ trình kết nối từ các đối tác, chẳng hạn như Debezium, có thể ghi lại nhật ký thay đổi cơ sở dữ liệu để xử lý Kafka.
+
+MSK Connect tự động điều chỉnh quy mô theo workload và cung cấp mô hình định giá theo mức sử dụng, giảm thiểu chi phí vận hành bằng cách chỉ tính phí cho các tài nguyên được sử dụng.
 
 ### MSK Serverless
 
-Amazon MSK offers a **Serverless** option for users seeking Kafka streaming capabilities without managing and scaling cluster capacity. MSK Serverless automatically provisions and scales Kafka partitions and computes resources, and operates with a throughput-based pricing model. This cluster type is ideal for applications needing elastic capacity and cost efficiency, as it scales based on demand.
+Amazon MSK cung cấp tùy chọn **Serverless** cho người dùng đang tìm kiếm khả năng phát trực tuyến Kafka mà không cần quản lý và mở rộng dung lượng cụm. MSK Serverless tự động cung cấp và chia tỷ lệ các phân vùng Kafka cũng như tính toán tài nguyên, đồng thời hoạt động với mô hình định giá dựa trên thông lượng. Loại cụm này lý tưởng cho các ứng dụng cần công suất linh hoạt và hiệu quả chi phí vì nó mở rộng quy mô dựa trên nhu cầu.
 
-## Comparing Amazon MSK and Kinesis Data Streams
+## So sánh Amazon MSK và Kinesis Data Streams
 
-| Feature                     | Amazon MSK (Kafka)                                              | Kinesis Data Streams                                          |
+| Tính năng                     | Amazon MSK (Kafka)                                              | Kinesis Data Streams                                          |
 |-----------------------------|-----------------------------------------------------------------|---------------------------------------------------------------|
-| **Architecture & Management** | Open-source Kafka with partitioned topic model; requires some manual configuration (e.g., partition management). | AWS proprietary shard-based architecture; managed by AWS with minimal user intervention. |
-| **Message Size and Throughput** | Customizable message size for larger payloads. Flexible throughput scaling based on cluster resources. | Fixed message size limit with high throughput for smaller data packets. |
-| **Security & Authentication** | Offers expanded security options (e.g., mTLS, SASL/SCRAM, IAM integration). | Robust but less granular security; integrates with AWS IAM for access control. |
-| **Integration & Ecosystem** | Suitable for Kafka ecosystems; allows integration with external Kafka tools. | AWS-centric, ideal for infrastructure already deeply integrated with AWS. |
+| **Kiến trúc & Quản lý** | Kafka mã nguồn mở với mô hình chủ đề được phân vùng; yêu cầu một số cấu hình thủ công (ví dụ: quản lý phân vùng). | Kiến trúc dựa trên shard độc quyền của AWS; được quản lý bởi AWS với sự can thiệp tối thiểu của người dùng. |
+| **Kích thước và thông lượng tin nhắn** | Kích thước tin nhắn có thể tùy chỉnh cho tải trọng lớn hơn. Mở rộng thông lượng linh hoạt dựa trên tài nguyên cụm. | Đã sửa lỗi giới hạn kích thước tin nhắn với thông lượng cao cho các gói dữ liệu nhỏ hơn. |
+| **Bảo mật và xác thực** | Cung cấp các tùy chọn bảo mật mở rộng (ví dụ: tích hợp mTLS, SASL/SCRAM, IAM). | Bảo mật mạnh mẽ nhưng ít chi tiết hơn; tích hợp với AWS IAM để kiểm soát truy cập. |
+| **Tích hợp và hệ sinh thái** | Thích hợp cho hệ sinh thái Kafka; cho phép tích hợp với các công cụ Kafka bên ngoài. | Lấy AWS làm trung tâm, lý tưởng cho cơ sở hạ tầng đã được tích hợp sâu với AWS. |
 
-## Security
+## Bảo mật
 
-Amazon MSK provides comprehensive security measures for data protection, network control, and identity management.
+Amazon MSK cung cấp các biện pháp bảo mật toàn diện để bảo vệ dữ liệu, kiểm soát mạng và quản lý danh tính.
 
-### Data Encryption
+### Mã hóa dữ liệu
 
-- **In-Transit Encryption:** Supports TLS for data moving between brokers and for client-broker communications, safeguarding data exchanges.
-- **Encryption at Rest:** Utilizes AWS Key Management Service (KMS) for encryption of data stored in Amazon EBS volumes, ensuring data remains protected at rest.
+- **Mã hóa trong quá trình chuyển tiếp:** Hỗ trợ TLS để di chuyển dữ liệu giữa các broker và liên lạc giữa broker khách hàng, bảo vệ việc trao đổi dữ liệu.
+- **Emã hóa ở phần còn lại:** Sử dụng AWS Key Management Service (KMS) để mã hóa dữ liệu được lưu trữ trong các ổ Amazon EBS, đảm bảo dữ liệu vẫn được bảo vệ ở phần còn lại.
 
-### Network Security
+### An ninh mạng
 
-- **VPC Integration:** MSK integrates with Amazon VPC, enabling administrators to control network boundaries.
-- **Security Group Authorization:** Allows users to specify security groups to control network access to MSK clusters.
+- Tích hợp **VPC:** MSK tích hợp với Amazon VPC, cho phép quản trị viên kiểm soát ranh giới mạng.
+- **Ủy quyền nhóm bảo mật:** Cho phép người dùng chỉ định các nhóm bảo mật để kiểm soát quyền truy cập mạng vào cụm MSK.
 
-### Access Control and Authentication
+### Kiểm soát truy cập và xác thực
 
-- **Client-Broker Authentication:** MSK supports mTLS and SASL/SCRAM protocols, ensuring secure client verification.
-- **Authorization with ACLs:** Kafka ACLs offer granular permissions for controlling topic access.
-- **IAM Access Control:** Users can leverage AWS IAM policies for authentication and authorization within the AWS ecosystem.
+- **Xác thực broker khách hàng:** MSK hỗ trợ các giao thức mTLS và SASL/SCRAM, đảm bảo xác minh khách hàng an toàn.
+- **Ủy quyền với ACL:** Kafka ACL cung cấp các quyền chi tiết để kiểm soát quyền truy cập chủ đề.
+- **IAM Kiểm soát truy cập:** Người dùng có thể tận dụng các chính sách AWS IAM để xác thực và ủy quyền trong hệ sinh thái AWS.
 
-## Monitoring and Observability
+## Giám sát và quan sát
 
-Monitoring is essential to maintain the performance, health, and reliability of MSK clusters. AWS provides several tools for observing and managing MSK clusters.
+Giám sát là điều cần thiết để duy trì hiệu suất, tình trạng và độ tin cậy của cụm MSK. AWS cung cấp một số công cụ để quan sát và quản lý cụm MSK.
 
-### CloudWatch Metrics
+### Số liệu CloudWatch
 
-Amazon MSK is integrated with Amazon CloudWatch, allowing users to access detailed metrics on cluster health and performance:
+Amazon MSK được tích hợp với Amazon CloudWatch, cho phép người dùng truy cập các số liệu chi tiết về tình trạng và hiệu suất của cụm:
 
-- **Basic Monitoring:** Tracks essential metrics for cluster-level health and performance.
-- **Enhanced Monitoring:** Offers additional broker-level metrics for more granular insights.
-- **Topic-Level Monitoring:** Provides topic-specific metrics, enabling fine-grained monitoring of data flow.
+- **Giám sát cơ bản:** Theo dõi các số liệu cần thiết về hiệu suất và tình trạng ở cấp cụm.
+- **EGiám sát nâng cao:** Cung cấp các số liệu bổ sung cấp broker để có thông tin chi tiết hơn.
+- **Giám sát cấp chủ đề:** Cung cấp các số liệu theo chủ đề cụ thể, cho phép giám sát luồng dữ liệu chi tiết.
 
-### Prometheus Integration
+### Tích hợp Prometheus
 
-MSK supports Prometheus, an open-source monitoring tool, for granular metrics collection:
+MSK hỗ trợ Prometheus, một công cụ giám sát nguồn mở, để thu thập số liệu chi tiết:
 
-- **JMX Exporter:** Exports Java Management Extensions (JMX) metrics, allowing detailed monitoring.
-- **Node Exporter:** Collects system-level metrics, including CPU and disk usage, for monitoring underlying infrastructure.
+- **JMX Trình xuất:** Xuất số liệu Phần mở rộng quản lý Java (JMX), cho phép giám sát chi tiết.
+- Trình xuất **Node:** Thu thập các số liệu cấp hệ thống, bao gồm mức sử dụng CPU và ổ đĩa, để giám sát cơ sở hạ tầng cơ bản.
 
-### Logging Options
+### Tùy chọn ghi log
 
-Amazon MSK supports logging to various AWS services for increased observability:
+Amazon MSK hỗ trợ ghi log vào các dịch vụ AWS khác nhau để tăng khả năng quan sát:
 
-- **CloudWatch Logs:** MSK broker logs can be sent to CloudWatch, enabling centralized log storage and analysis.
-- **Amazon S3:** Broker logs can be stored long-term in Amazon S3, suitable for audits and offline analysis.
-- **Kinesis Data Streams:** Supports streaming logs into Kinesis Data Streams for real-time processing and analysis.
+- Nhật ký môi giới **CloudWatch Logs:** MSK có thể được gửi đến CloudWatch, cho phép lưu trữ và phân tích nhật ký tập trung.
+- **Amazon S3:** Nhật ký broker có thể được lưu trữ lâu dài trong Amazon S3, thích hợp cho việc kiểm tra và phân tích ngoại tuyến.
+- **Kinesis Data Streams:** Hỗ trợ truyền nhật ký trực tuyến vào Kinesis Data Streams để xử lý và phân tích theo thời gian thực.

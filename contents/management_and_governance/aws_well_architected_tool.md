@@ -1,33 +1,43 @@
 # AWS Well-Architected Tool
 
-The **AWS Well-Architected Tool** is a free service designed to help you review and evaluate your architectures against AWS's **Well-Architected Framework**, which focuses on best practices across six key pillars: Operational Excellence, Security, Reliability, Performance Efficiency, Cost Optimization, and Sustainability. The tool enables you to assess your workloads and identify areas where improvements can be made to adhere to AWS best practices, ultimately optimizing the design and performance of your cloud architecture.
+## Note ôn thi DEA-C01
 
-## How It Works
+- **Chọn Well-Architected Tool** để review một workload bằng câu hỏi/lens, ghi risk và theo dõi improvement qua milestone. Sáu trụ cột gồm vận hành, bảo mật, độ tin cậy, hiệu năng, tối ưu chi phí và bền vững.
+- Áp dụng cho pipeline bằng câu hỏi cụ thể: retry và replay có an toàn? Có theo dõi freshness? Quyền dữ liệu có giới hạn? Storage class và compute phù hợp với cách truy cập?
+- **Tự kiểm tra.** Muốn ghi lại rủi ro kiến trúc, tạo kế hoạch cải thiện và so sánh hai lần review? Dùng Well-Architected Tool với workload và milestones.
 
-1. **Select Your Workload**: Begin by selecting a workload in your AWS environment that you want to assess.
-2. **Answer Questions**: Provide answers to a series of questions related to your architecture. These questions are designed to evaluate the design of your system across the six pillars of the Well-Architected Framework.
-3. **Review Against the Six Pillars**: Your answers are analyzed to check compliance with best practices in areas such as security, cost, performance, and more.
-4. **Obtain Advice**: After completing the questionnaire, you receive a detailed report, which includes:
-   - Relevant **videos** and **documentation** to guide you on improvements.
-   - A **report** summarizing your architecture's alignment with best practices.
-   - A **dashboard** that provides a visual overview of your architecture's strengths and weaknesses.
+[AWS Well-Architected Tool](https://docs.aws.amazon.com/wellarchitected/latest/userguide/tool.html)
 
-- **Security and Compliance**: The tool helps ensure your workload adheres to security best practices, such as using the **least privilege principle**, **data encryption**, and **access control** mechanisms.
+---
 
-- **Reports and Dashboards**: After assessment, the tool generates reports that provide a summary of strengths, weaknesses, and specific recommendations. The interactive dashboard allows you to track progress, monitor improvements, and identify key areas needing attention.
+**AWS Well-Architected Tool** là một dịch vụ miễn phí được thiết kế để giúp bạn xem xét và đánh giá kiến trúc của mình dựa trên ** Well-Architected Framework** của AWS, tập trung vào các phương pháp hay nhất trên sáu trụ cột chính: Vận hành xuất sắc, Bảo mật, Độ tin cậy, Hiệu quả Hiệu suất, Tối ưu hóa Chi phí và Tính bền vững. Công cụ này cho phép bạn đánh giá workload của mình và xác định các lĩnh vực có thể thực hiện cải tiến để tuân thủ các biện pháp thực hành tốt nhất của AWS, cuối cùng là tối ưu hóa thiết kế và hiệu suất của kiến trúc đám mây của bạn.
 
-## Best Practices: Network Configuration Example
+## Nó hoạt động như thế nào
 
-For high-security environments, such as those dealing with sensitive data, a **private VPC** configuration is highly recommended. One best practice is to:
+1. **Chọn workload của bạn**: Bắt đầu bằng cách chọn workload trong môi trường AWS mà bạn muốn đánh giá.
+2. **Câu hỏi trả lời**: Cung cấp câu trả lời cho một loạt câu hỏi liên quan đến kiến trúc của bạn. Những câu hỏi này được thiết kế để đánh giá thiết kế hệ thống của bạn dựa trên sáu trụ cột của Well-Architected Framework.
+3. **Đánh giá về sáu trụ cột**: Câu trả lời của bạn được phân tích để kiểm tra việc tuân thủ các phương pháp hay nhất trong các lĩnh vực như bảo mật, chi phí, hiệu suất, v.v.
+4. **ONhận lời khuyên**: Sau khi hoàn thành bảng câu hỏi, bạn sẽ nhận được một báo cáo chi tiết, bao gồm:
+   - **videos** và ** documentation** có liên quan để hướng dẫn bạn cải tiến.
+   - **report** tóm tắt sự liên kết kiến trúc của bạn với các phương pháp hay nhất.
+   - **dashboard** cung cấp cái nhìn tổng quan trực quan về điểm mạnh và điểm yếu trong kiến trúc của bạn.
 
-- **Place all data in a private VPC** and disable internet access.
-- **Require access to occur via a VPN or Direct Connect** to restrict unauthorized access.
+- **Bảo mật và tuân thủ**: Công cụ này giúp đảm bảo workload của bạn tuân thủ các phương pháp bảo mật tốt nhất, chẳng hạn như sử dụng ** nguyên tắc đặc quyền tối thiểu**, ** mã hóa dữ liệu**, Và ** kiểm soát truy cập** cơ chế.
 
-This configuration ensures that sensitive data is isolated from the public internet, adding an extra layer of security and reducing the risk of unauthorized exposure. Access is only allowed through secure, authorized channels, such as a VPN or Direct Connect, providing strong network-level control.
+- **Báo cáo và Bảng điều khiển**: Sau khi đánh giá, công cụ này tạo ra các báo cáo cung cấp bản tóm tắt về điểm mạnh, điểm yếu và đề xuất cụ thể. Bảng điều khiển tương tác cho phép bạn theo dõi tiến độ, giám sát các cải tiến và xác định các lĩnh vực chính cần chú ý.
 
-## Benefits of the AWS Well-Architected Tool
+## Các phương pháp hay nhất: Ví dụ về cấu hình mạng
 
-- **Cost-Effective**: It’s a free tool, enabling you to evaluate your architecture without incurring additional costs.
-- **Actionable Insights**: The tool provides specific, actionable recommendations for improving your workloads according to AWS best practices.
-- **Continuous Improvement**: With regular reviews, you can continuously optimize your workloads to ensure they remain secure, reliable, and cost-effective.
-- **Comprehensive View**: The tool covers a wide range of factors, giving you a holistic view of your architecture's performance and security.
+Đối với các môi trường có mức độ bảo mật cao, chẳng hạn như những môi trường xử lý dữ liệu nhạy cảm, nên sử dụng cấu hình **private VPC**. Một cách thực hành tốt nhất là:
+
+- **Đặt tất cả dữ liệu vào VPC** riêng tư và vô hiệu hóa truy cập internet.
+- **Yêu cầu quyền truy cập được thực hiện thông qua VPN hoặc Direct Connect** để hạn chế quyền truy cập trái phép.
+
+Cấu hình này đảm bảo dữ liệu nhạy cảm được tách biệt khỏi Internet công cộng, bổ sung thêm một lớp bảo mật và giảm nguy cơ bị lộ trái phép. Quyền truy cập chỉ được phép thông qua các kênh được ủy quyền, an toàn, chẳng hạn như VPN hoặc Direct Connect, cung cấp khả năng kiểm soát cấp mạng mạnh mẽ.
+
+## Lợi ích của AWS Well-Architected Tool
+
+- **ZHiệu quả về chi phí**: Đây là một công cụ miễn phí, cho phép bạn đánh giá kiến trúc của mình mà không phải chịu thêm chi phí.
+- **AThông tin chi tiết có thể hành động**: Công cụ này cung cấp các đề xuất cụ thể, hữu ích để cải thiện workload của bạn theo các phương pháp hay nhất của AWS.
+- **Cải tiến liên tục**: Với các đánh giá thường xuyên, bạn có thể liên tục tối ưu hóa workload của mình để đảm bảo chúng vẫn an toàn, đáng tin cậy và tiết kiệm chi phí.
+- **Chế độ xem toàn diện**: Công cụ này bao gồm nhiều yếu tố, mang đến cho bạn cái nhìn toàn diện về hiệu suất và bảo mật kiến trúc của bạn.

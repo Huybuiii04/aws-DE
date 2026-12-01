@@ -1,12 +1,23 @@
 # AWS Lambda
 
-AWS Lambda is a **serverless computing service** that allows you to run code without provisioning or managing servers. Lambda automatically scales your application by running code in response to triggers such as HTTP requests through Amazon API Gateway, modifications in Amazon S3 buckets, updates in Amazon DynamoDB tables, and more. You pay only for the compute time you consume, with no charge when the code is not running.
+## Note ôn thi DEA-C01
 
-With AWS Lambda, you can run code for virtually any type of application or backend service - all with zero administration. Just upload your code and Lambda takes care of everything required to run and scale your code with high availability. You can set up your code to automatically trigger from other AWS services (important S3, DynamoDB and Kinesis) or call it directly from any web or mobile app.
+- **Chọn Lambda** cho xử lý event ngắn và ít quản trị. Timeout tối đa 15 phút. Dùng Glue, EMR hoặc Batch nếu cần job dài/compute đặc thù.
+- **Concurrency**: reserved concurrency dành riêng và giới hạn concurrency của function, hữu ích để bảo vệ downstream. Provisioned concurrency giữ môi trường khởi tạo sẵn để giảm cold start. Provisioned và reserved giải quyết hai yêu cầu khác nhau.
+- **Retry** tùy nguồn. S3 invoke async; SQS và Kinesis dùng event source mapping với cơ chế retry riêng. Dùng định danh event hoặc business key để chống ghi trùng. Execution role cấp quyền function gọi AWS; resource policy cấp quyền gọi function.
+- **Tự kiểm tra.** Lambda cần đọc DB private và gọi API internet? Gắn Lambda vào mạng VPC truy cập được DB, cho phép lưu lượng qua security group, và có NAT/đường egress phù hợp cho internet. Đưa Lambda vào public subnet không tự cấp IP công cộng.
 
-## Support for Multiple Programming Languages
+[AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) · [Concurrency](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html)
 
-   AWS Lambda supports multiple programming languages, including:
+---
+
+AWS Lambda là một **dịch vụ điện toán serverless** cho phép bạn chạy mã mà không cần cung cấp hoặc quản lý máy chủ. Lambda tự động thay đổi quy mô ứng dụng của bạn bằng cách chạy mã để phản hồi các trình kích hoạt, chẳng hạn như yêu cầu HTTP thông qua Amazon API Gateway, sửa đổi trong bucket Amazon S3, cập nhật trong bảng Amazon DynamoDB, v.v. Bạn chỉ phải trả phí cho thời gian tính toán mà bạn sử dụng và không mất phí khi mã không chạy.
+
+Với AWS Lambda, bạn có thể chạy mã cho hầu hết mọi loại ứng dụng hoặc dịch vụ phụ trợ - tất cả đều không cần quản trị. Chỉ cần tải mã của bạn lên và Lambda sẽ đảm nhiệm mọi việc cần thiết để chạy và mở rộng quy mô mã của bạn với tính sẵn sàng cao. Bạn có thể thiết lập mã của mình để tự động kích hoạt từ các dịch vụ AWS khác (quan trọng là S3, DynamoDB và Kinesis) hoặc gọi trực tiếp từ bất kỳ ứng dụng web hoặc thiết bị di động nào.
+
+## Hỗ trợ nhiều ngôn ngữ lập trình
+
+   AWS Lambda hỗ trợ nhiều ngôn ngữ lập trình, bao gồm:
 
 - **Node.js**
 - **Python**
@@ -15,84 +26,84 @@ With AWS Lambda, you can run code for virtually any type of application or backe
 - **Ruby**
 - **C#**
 
-   This flexibility makes Lambda a suitable choice for different application types and languages.
+   Tính linh hoạt này làm cho Lambda trở thành lựa chọn phù hợp cho các loại ứng dụng và ngôn ngữ khác nhau.
 
-## VPC Integration
+## Tích hợp VPC
 
-   AWS Lambda functions are, by default, associated with an **AWS-owned VPC**, enabling them to access public AWS APIs (e.g., DynamoDB, S3). However, when interacting with private resources like an Amazon RDS instance, you can configure your Lambda function to interact with a **private VPC**.
+   Theo mặc định, các hàm AWS Lambda được liên kết với **AWS thuộc sở hữu của VPC**, cho phép chúng truy cập các API AWS công khai (ví dụ: DynamoDB, S3). Tuy nhiên, khi tương tác với các tài nguyên riêng tư như phiên bản Amazon RDS, bạn có thể định cấu hình hàm Lambda của mình để tương tác với ** private VPC**.
 
-- **VPC-Enabled Lambda Functions**: When Lambda functions are configured for VPC access, the network traffic is subject to the routing rules of the VPC and subnet.
-- **NAT Gateway**: To enable access to public resources from within a VPC, you must configure a **NAT gateway** in a public subnet.
-- **Dedicated Tenancy**: Lambda functions cannot connect directly to a VPC with dedicated instance tenancy. To access resources in such a VPC, you must peer it with a second VPC with **default tenancy**.
+- **VPC-Enabled Lambda Functions**: Khi các chức năng Lambda được định cấu hình để truy cập VPC, lưu lượng truy cập mạng phải tuân theo các quy tắc định tuyến của VPC và mạng con.
+- **NAT Gateway**: Để cho phép truy cập vào tài nguyên công cộng từ bên trong VPC, bạn phải định cấu hình cổng ** NAT ** trong mạng con công cộng.
+- **DThuê chuyên dụng**: Các chức năng Lambda không thể kết nối trực tiếp với VPC bằng cách thuê phiên bản chuyên dụng. Để truy cập các tài nguyên trong VPC như vậy, bạn phải ngang hàng với VPC thứ hai có ** tenancy** mặc định.
 
-   Once your function is VPC-enabled, all network traffic from your function is subject to the routing rules of your VPC/Subnet. If your function needs to interact with a public resource, you will need a route through a NAT gateway in a public subnet.
+   Khi chức năng của bạn được kích hoạt VPC, tất cả lưu lượng truy cập mạng từ chức năng của bạn phải tuân theo các quy tắc định tuyến của VPC/Mạng con của bạn. Nếu chức năng của bạn cần tương tác với tài nguyên công cộng, bạn sẽ cần một tuyến thông qua cổng NAT trong mạng con công cộng.
 
-- **VPC ENI (Elastic Network Interface) Considerations**
-  - **ENI Capacity**: Lambda functions need sufficient ENI capacity in your VPC to scale properly. If your VPC doesn’t have enough **IP addresses** or ENIs, Lambda functions will not scale as expected, leading to errors such as **EC2ThrottledException**.
-  - It's essential to ensure that your function has access to at least one subnet in each **Availability Zone** to improve fault tolerance. If one Availability Zone runs out of IP addresses or becomes unavailable, Lambda can continue executing functions in other zones.
+- Những điều cần cân nhắc về **VPC ENI (Giao diện mạng đàn hồi)**
+  - **ENI Dung lượng**: Các chức năng Lambda cần có đủ dung lượng ENI trong VPC của bạn để mở rộng quy mô hợp lý. Nếu VPC của bạn không có đủ địa chỉ ** IP** hoặc ENI, các hàm Lambda sẽ không mở rộng như mong đợi, dẫn đến các lỗi như ** EC2ThrottledException**.
+  - Điều cần thiết là đảm bảo rằng chức năng của bạn có quyền truy cập vào ít nhất một mạng con trong mỗi **AVùng sẵn sàng** để cải thiện khả năng chịu lỗi. Nếu một Vùng sẵn sàng hết địa chỉ IP hoặc không khả dụng, Lambda có thể tiếp tục thực thi các chức năng ở các vùng khác.
 
-## Concurrency and Throttling
+## Đồng thời và điều tiết
 
-- **Concurrency**: AWS Lambda allows **1,000 concurrent executions per AWS account per region** by default. When the concurrency limit is reached, incoming requests are throttled. For heavy workloads, you can request an increase in concurrency limits from AWS support.
-  - Provisioned Concurrency allows for the function to maintain a specified number of "warm" instances that are always ready to respond instantly. This eliminates cold starts and provides consistent performance, especially for functions that need to respond to traffic with low latency.
+- **Concurrency**: AWS Lambda cho phép **1.000 lần thực thi đồng thời trên mỗi tài khoản AWS trên mỗi vùng** theo mặc định. Khi đạt đến giới hạn đồng thời, các yêu cầu đến sẽ được điều chỉnh. Đối với workload nặng, bạn có thể yêu cầu tăng giới hạn đồng thời từ bộ phận hỗ trợ AWS.
+  - Tính đồng thời được cung cấp cho phép hàm duy trì một số phiên bản "ấm" được chỉ định luôn sẵn sàng phản hồi ngay lập tức. Điều này giúp loại bỏ việc cold start và mang lại hiệu suất ổn định, đặc biệt đối với các chức năng cần đáp ứng lưu lượng truy cập có độ trễ thấp.
 
-- **Throttling**: If your Lambda invocations exceed the concurrency limits or your Amazon SNS messages result in excessive concurrent invocations, throttling will occur.
+- **Giới hạn tốc độ**: Nếu các lệnh gọi Lambda của bạn vượt quá giới hạn đồng thời hoặc các thông báo Amazon SNS của bạn dẫn đến các lệnh gọi đồng thời quá mức, thì việc điều chỉnh sẽ xảy ra.
 
-> Note: SnapStart is designed to improve cold start performance primarily for functions that are not invoked frequently. But, SnapStart may not provide the same level of readiness and performance consistency as provisioned concurrency, which is explicitly designed to keep functions warm and ready to execute.
+> Lưu ý: SnapStart được thiết kế để cải thiện hiệu suất cold start chủ yếu cho các chức năng không được gọi thường xuyên. Tuy nhiên, SnapStart có thể không cung cấp cùng mức độ sẵn sàng và tính nhất quán về hiệu suất như tính năng đồng thời được cung cấp, được thiết kế rõ ràng để giữ cho các chức năng luôn hoạt động và sẵn sàng thực thi.
 
-## Cost Management
+## Quản lý chi phí
 
-   You are billed only for the compute time you use, with the option to set the execution timeout between 1 second and **15 minutes**. Lambda functions can be invoked using **standard rate expressions** or **cron expressions** for tasks such as scheduling jobs up to once per minute.
+   Bạn chỉ bị tính phí cho thời gian tính toán mà bạn sử dụng, với tùy chọn đặt thời gian chờ thực hiện trong khoảng từ 1 giây đến **15 phút**. Các hàm Lambda có thể được gọi bằng cách sử dụng ** biểu thức tỷ lệ tiêu chuẩn** hoặc ** biểu thức cron** cho các nhiệm vụ như lập lịch công việc lên tới một lần mỗi phút.
 
-## Automatic Scaling & Event-Driven Execution
+## Tự động mở rộng quy mô và thực thi theo sự kiện
 
-   AWS Lambda automatically runs your code in response to various AWS services events, such as:
+   AWS Lambda tự động chạy mã của bạn để phản hồi các sự kiện dịch vụ AWS khác nhau, chẳng hạn như:
 
-- **Amazon S3**: Trigger Lambda when objects are created, modified, or deleted.
-- **Amazon DynamoDB**: Trigger Lambda on table updates like insertions, updates, or deletions.
-- **Amazon SNS**: Trigger Lambda functions from SNS notifications.
-- **API Gateway**: Handle HTTP requests sent through API Gateway.
+- **Amazon S3**: Kích hoạt Lambda khi đối tượng được tạo, sửa đổi hoặc xóa.
+- **Amazon DynamoDB**: Kích hoạt Lambda trên các cập nhật bảng như chèn, cập nhật hoặc xóa.
+- **Amazon SNS**: Kích hoạt các chức năng Lambda từ các thông báo SNS.
+- **API Gateway**: Xử lý các yêu cầu HTTP được gửi qua API Gateway.
 
-   Lambda scales automatically, handling individual requests in parallel. It charges only for the compute time consumed, which means you are billed based on the execution duration and the memory allocated to the function.
+   Lambda tự động chia tỷ lệ, xử lý song song các yêu cầu riêng lẻ. Nó chỉ tính phí cho thời gian tính toán đã sử dụng, nghĩa là bạn bị tính phí dựa trên thời lượng thực hiện và bộ nhớ được phân bổ cho hàm.
 
-## CloudWatch Alarms and Budgeting
+## CloudWatch Báo động và lập ngân sách
 
-   Lambda functions can scale rapidly, so it's recommended to set up **Amazon CloudWatch Alarms** to notify you when function metrics like **ConcurrentExecutions** or **Invocations** exceed predefined thresholds.
+   Các hàm Lambda có thể mở rộng quy mô nhanh chóng, vì vậy, bạn nên thiết lập **Amazon CloudWatch Alarms** để thông báo cho bạn khi các số liệu hàm như ** ConcurrentExecutions** hoặc ** Invocations** vượt quá ngưỡng được xác định trước.
 
-- **AWS Budgets**: It's also crucial to create AWS Budgets to monitor costs on a daily basis to avoid unexpected charges.
+- **AWS Budgets**: Điều quan trọng là tạo AWS Budgets để theo dõi chi phí hàng ngày nhằm tránh các khoản phí không mong muốn.
 
-## Lambda Layers
+## Lớp Lambda
 
-   AWS Lambda Layers allow you to include additional code, libraries, or runtime environments in your Lambda functions. Layers are **ZIP archives** that contain dependencies or custom runtimes, which can be shared across multiple functions to reduce deployment package size and improve efficiency.
+   Lớp AWS Lambda cho phép bạn đưa mã, thư viện hoặc môi trường thời gian chạy bổ sung vào các hàm Lambda của mình. Các lớp là kho lưu trữ **ZIP** chứa các phần phụ thuộc hoặc thời gian chạy tùy chỉnh, có thể được chia sẻ trên nhiều chức năng để giảm kích thước gói triển khai và nâng cao hiệu quả.
 
-- **Layer Management**: Layers reduce the size of the function deployment package and **enable the sharing of common code across multiple Lambda functions**. A Lambda function can use up to **5 layers** simultaneously.
-- **Layer Permissions**: Layers can have resource-based policies, granting access permissions to specific AWS accounts, AWS Organizations, or all AWS accounts.
-- **Size Limit**: The unzipped size of the Lambda function and all layers must be **less than 250 MB**.
+- **Layer Management**: Các lớp giảm kích thước của gói triển khai chức năng và ** cho phép chia sẻ mã chung trên nhiều chức năng Lambda**. Chức năng Lambda có thể sử dụng đồng thời tối đa **5 lớp**.
+- **Quyền của lớp**: Các lớp có thể có chính sách dựa trên tài nguyên, cấp quyền truy cập cho các tài khoản AWS cụ thể, Tổ chức AWS hoặc tất cả các tài khoản AWS.
+- **Giới hạn kích thước**: Kích thước đã giải nén của hàm Lambda và tất cả các lớp phải là ** nhỏ hơn 250 MB**.
 
-When the function is invoked, layers are installed in /opt in the order you provided. Order is important because layers are all extracted under the same path, so each layer can potentially overwrite the previous one. This approach can be used to customize the environment. For example, the first layer can be a runtime, and the second layer can add specific versions of the libraries you need.
+Khi hàm được gọi, các lớp sẽ được cài đặt trong /opt theo thứ tự bạn đã cung cấp. Thứ tự rất quan trọng vì tất cả các lớp đều được trích xuất theo cùng một đường dẫn, vì vậy mỗi lớp có thể ghi đè lên lớp trước đó. Cách tiếp cận này có thể được sử dụng để tùy chỉnh môi trường. Ví dụ: lớp đầu tiên có thể là thời gian chạy và lớp thứ hai có thể thêm các phiên bản cụ thể của thư viện mà bạn cần.
 
-   Layers can be versioned to manage updates, each version is immutable. When a version is deleted or permissions to use it are revoked, functions that used it previously will continue to work, but you won’t be able to create new ones.
+   Các lớp có thể được phiên bản để quản lý các bản cập nhật, mỗi phiên bản là không thay đổi. Khi một phiên bản bị xóa hoặc quyền sử dụng phiên bản đó bị thu hồi, các chức năng đã sử dụng phiên bản đó trước đây sẽ tiếp tục hoạt động nhưng bạn sẽ không thể tạo phiên bản mới.
 
-## Memory and Timeout Management
+## Quản lý bộ nhớ và thời gian chờ
 
-- **Memory Allocation**: Lambda allocates compute power proportionally to the memory you allocate to your function. Over-provisioning memory can lead to faster execution but higher costs. AWS recommends setting a reasonable memory value based on your function's requirements.
-- **Timeout Settings**: Functions can be configured to run up to **15 minutes** per execution, and it’s essential to adjust the timeout based on the expected execution duration to avoid unnecessary charges.
+- **Phân bổ bộ nhớ**: Lambda phân bổ sức mạnh tính toán tương ứng với bộ nhớ bạn phân bổ cho chức năng của mình. Việc cung cấp quá nhiều bộ nhớ có thể dẫn đến việc thực thi nhanh hơn nhưng chi phí cao hơn. AWS khuyên bạn nên đặt giá trị bộ nhớ hợp lý dựa trên yêu cầu chức năng của bạn.
+- **Cài đặt thời gian chờ**: Các chức năng có thể được định cấu hình để chạy tối đa **15 phút** mỗi lần thực hiện và điều cần thiết là phải điều chỉnh thời gian chờ dựa trên thời lượng thực hiện dự kiến để tránh các khoản phí không cần thiết.
 
-   > **Over-provisioning timeout**: It’s important to avoid over-provisioning the function's timeout, as this can result in functions running longer than needed and leading to unexpected costs.
+   > **Hết thời gian chờ cung cấp quá mức**: Điều quan trọng là tránh cung cấp quá mức thời gian chờ của hàm, vì điều này có thể khiến các hàm chạy lâu hơn mức cần thiết và dẫn đến chi phí không mong muốn.
 
-## Security & Permissions
+## Bảo mật & Quyền
 
-- **IAM Roles**: Lambda functions are assigned IAM roles to grant them the necessary permissions to interact with other AWS services (e.g., DynamoDB, S3, SNS). It's important to follow the principle of least privilege when defining IAM roles for Lambda functions.
-- **Private Subnets**: When Lambda functions need to interact with private resources (e.g., an Amazon RDS instance), they must be configured with private subnets in your VPC.
+- **IAM Roles**: Các hàm Lambda được gán các vai trò IAM để cấp cho chúng các quyền cần thiết để tương tác với các dịch vụ AWS khác (ví dụ: DynamoDB, S3, SNS). Điều quan trọng là phải tuân theo nguyên tắc đặc quyền tối thiểu khi xác định vai trò IAM cho các hàm Lambda.
+- **Private Subnets**: Khi các hàm Lambda cần tương tác với các tài nguyên riêng tư (ví dụ: phiên bản Amazon RDS), chúng phải được định cấu hình với các mạng con riêng tư trong VPC của bạn.
 
-## Error Handling & Retries
+## Xử lý lỗi và thử lại
 
-- **Automatic Retries**: Lambda automatically retries failed invocations for certain event sources, such as Kinesis and DynamoDB Streams. This ensures that records are successfully processed, but also means you need to ensure your Lambda functions are idempotent to avoid duplicate processing.
-- **Timeout Handling**: If a Lambda function times out, the event source will typically retry the invocation based on predefined retry policies.
+- **Thử lại tự động**: Lambda tự động thử lại các lệnh gọi không thành công đối với một số nguồn sự kiện nhất định, chẳng hạn như Kinesis và DynamoDB Streams. Điều này đảm bảo rằng các bản ghi được xử lý thành công nhưng cũng có nghĩa là bạn cần đảm bảo các hàm Lambda của mình là bình thường để tránh xử lý trùng lặp.
+- **Xử lý thời gian chờ**: Nếu hàm Lambda hết thời gian chờ, nguồn sự kiện thường sẽ thử lại lệnh gọi dựa trên các chính sách thử lại được xác định trước.
 
-## Integration with EFS (Elastic File System)
+## Tích hợp với EFS (Elastic File System)
 
-AWS Lambda functions can be integrated with **Amazon EFS**, which allows them to access a shared file system for persistent storage. This is particularly useful when dealing with data that needs to be retained across multiple Lambda invocations.
+Các chức năng AWS Lambda có thể được tích hợp với **Amazon EFS**, cho phép họ truy cập hệ thống tệp dùng chung để lưu trữ liên tục. Điều này đặc biệt hữu ích khi xử lý dữ liệu cần được giữ lại qua nhiều lệnh gọi Lambda.
 
-- **Mounting EFS**: To use EFS with Lambda, your Lambda function must be deployed within a VPC and configured to access an EFS file system.
-- **Latency Considerations**: While EFS is highly scalable, it can introduce additional latency during cold starts, so careful consideration is necessary for time-sensitive applications.
+- **Mounting EFS**: Để sử dụng EFS với Lambda, chức năng Lambda của bạn phải được triển khai trong VPC và được định cấu hình để truy cập hệ thống tệp EFS.
+- **Các cân nhắc về độ trễ**: Mặc dù EFS có khả năng mở rộng cao nhưng nó có thể gây ra độ trễ bổ sung khi cold start, vì vậy cần phải xem xét cẩn thận đối với các ứng dụng nhạy cảm với thời gian.

@@ -1,34 +1,44 @@
 # Amazon Shield
 
-Amazon Shield is a managed Distributed Denial of Service (DDoS) protection service designed to safeguard AWS resources against network and application layer attacks. There are two levels of AWS Shield protection: **Shield Standard** and **Shield Advanced**. Both services help protect AWS customers from large-scale, sophisticated DDoS attacks, ensuring that applications and services remain available during potential disruptions.
+## Note ôn thi DEA-C01
 
-## Key Features of Amazon Shield
+- **Shield Standard** có sẵn để giảm thiểu DDoS phổ biến. **Shield Advanced** cung cấp bảo vệ, giám sát và hỗ trợ bổ sung cho tài nguyên đủ điều kiện. Dùng theo yêu cầu sẵn sàng của điểm truy cập public.
+- **Phân biệt**: Shield ưu tiên chống DDoS; WAF lọc và giới hạn HTTP request theo rule. Kết hợp khi hệ thống vừa gặp tải tấn công, vừa cần lọc request layer 7.
+- **Tự kiểm tra.** Điểm API public cần bảo vệ trước DDoS lớn và hỗ trợ ứng phó bổ sung? Xem Shield Advanced cho tài nguyên ở phía trước API được hỗ trợ.
 
-1. **AWS Shield Standard**:
-   - **Free Service**: Shield Standard is automatically enabled for all AWS customers and offers protection against common DDoS attacks without additional cost.
-   - **Network and Transport Layer Protection**: Shield Standard provides protection against basic attacks like SYN/UDP Floods, Reflection attacks, and other layer 3 and layer 4 attacks.
-   - **Automatic Protection**: Shield Standard automatically protects all AWS resources (e.g., EC2, ELB, CloudFront, and Route 53) from these common threats without needing to take further action.
+[AWS Shield](https://docs.aws.amazon.com/waf/latest/developerguide/shield-chapter.html)
 
-2. **AWS Shield Advanced**:
-   - **Paid Service**: Shield Advanced offers additional, more robust protection for customers who need enhanced security against larger and more sophisticated DDoS attacks. It costs $3,000 per month per organization.
-   - **Comprehensive Protection**: Shield Advanced protects against attacks targeting Amazon EC2, Elastic Load Balancing (ELB), Amazon CloudFront, AWS Global Accelerator, and Amazon Route 53. It goes beyond Shield Standard’s protection by offering defense against more sophisticated attacks on the application layer (Layer 7).
-   - **24/7 Access to the DDoS Response Team (DRT)**: Customers can access AWS's DDoS Response Team for guidance on mitigating attacks and improving security posture.
-   - **Protection from DDoS-related Usage Spikes**: Shield Advanced also covers additional charges that may arise due to usage spikes during a DDoS attack, such as increased traffic or resource consumption.
-   - **Application Layer Mitigation**: Shield Advanced works with **AWS WAF (Web Application Firewall)** to provide automatic application layer (Layer 7) DDoS mitigation. This feature evaluates and deploys AWS WAF rules to defend against malicious web traffic that targets your applications.
+---
 
-3. **Multi-Account Support**:
-   - Shield Advanced can be enabled on multiple AWS accounts under a single consolidated billing umbrella. Once enabled on each account via the AWS Management Console or API, it will provide DDoS protection across all linked AWS accounts, streamlining the management of DDoS defense across large environments.
+Amazon Shield là dịch vụ bảo vệ từ chối dịch vụ phân tán (DDoS) được quản lý được thiết kế để bảo vệ tài nguyên AWS trước các cuộc tấn công lớp mạng và ứng dụng. Có hai cấp độ bảo vệ AWS Shield: **Shield Standard** và ** Shield Advanced**. Cả hai dịch vụ đều giúp bảo vệ khách hàng của AWS khỏi các cuộc tấn công DDoS tinh vi, quy mô lớn, đảm bảo rằng các ứng dụng và dịch vụ vẫn khả dụng trong thời gian có thể xảy ra gián đoạn.
 
-## Key Use Cases
+## Tính năng chính của Amazon Shield
 
-1. **Protection for EC2, ELB, CloudFront, Global Accelerator, and Route 53**:
-   - Shield Advanced provides additional layers of protection for AWS resources, including EC2 instances, load balancers, and global distribution points like CloudFront and Route 53, ensuring that they remain resilient to large-scale DDoS attacks.
+1. **AWS Shield Tiêu chuẩn**:
+   - **Dịch vụ miễn phí**: Shield Standard được kích hoạt tự động cho tất cả khách hàng AWS và cung cấp khả năng bảo vệ chống lại các cuộc tấn công DDoS thông thường mà không phải trả thêm phí.
+   - **Bảo vệ lớp mạng và truyền tải**: Shield Standard cung cấp khả năng bảo vệ chống lại các cuộc tấn công cơ bản như SYN/UDP Floods, tấn công Reflection và các cuộc tấn công lớp 3 và lớp 4 khác.
+   - **Automatic Protection**: Shield Standard tự động bảo vệ tất cả tài nguyên AWS (ví dụ: EC2, ELB, CloudFront và Route 53) khỏi các mối đe dọa phổ biến này mà không cần thực hiện thêm hành động nào.
 
-2. **Enhanced Web Application Protection**:
-   - By using **AWS WAF** alongside Shield Advanced, customers can create custom rules to filter and block malicious web traffic, safeguarding web applications from sophisticated Layer 7 attacks such as SQL injection, cross-site scripting (XSS), and bot-driven attacks.
+2. **AWS Shield Nâng cao**:
+   - **Dịch vụ trả phí**: Shield Advanced cung cấp khả năng bảo vệ bổ sung, mạnh mẽ hơn cho những khách hàng cần tăng cường bảo mật trước các cuộc tấn công DDoS lớn hơn và phức tạp hơn. Nó có giá 3.000 USD mỗi tháng cho mỗi tổ chức.
+   - **Bảo vệ toàn diện**: Lá chắn nâng cao bảo vệ khỏi các cuộc tấn công nhắm vào Amazon EC2, Cân bằng tải đàn hồi (ELB), Amazon CloudFront, AWS Global Accelerator và Amazon Route 53. Nó vượt xa khả năng bảo vệ của Shield Standard bằng cách cung cấp khả năng phòng thủ chống lại các cuộc tấn công tinh vi hơn vào lớp ứng dụng (Lớp 7).
+   - **24/7 Truy cập vào Nhóm phản hồi DDoS (DRT)**: Khách hàng có thể truy cập Nhóm phản hồi DDoS của AWS để được hướng dẫn về cách giảm thiểu các cuộc tấn công và cải thiện tình trạng bảo mật.
+   - **Bảo vệ khỏi các đợt sử dụng tăng vọt liên quan đến DDoS**: Shield Advanced cũng chi trả các khoản phí bổ sung có thể phát sinh do mức sử dụng tăng đột biến trong một cuộc tấn công DDoS, chẳng hạn như tăng lưu lượng truy cập hoặc tiêu thụ tài nguyên.
+   - **Giảm thiểu lớp ứng dụng**: Shield Advanced hoạt động với ** AWS WAF (Tường lửa ứng dụng web)** để cung cấp khả năng giảm thiểu DDoS lớp ứng dụng (Lớp 7) tự động. Tính năng này đánh giá và triển khai các quy tắc AWS WAF để bảo vệ chống lại lưu lượng truy cập web độc hại nhắm vào ứng dụng của bạn.
 
-3. **Disaster Recovery and Availability**:
-   - With near real-time visibility into attacks, Shield Advanced enables quick responses to mitigate DDoS attacks, ensuring that critical applications remain online and operational.
+3. **Hỗ trợ nhiều tài khoản**:
+   - Shield Advanced có thể được kích hoạt trên nhiều tài khoản AWS dưới một ô thanh toán tổng hợp duy nhất. Sau khi được bật trên mỗi tài khoản thông qua Bảng điều khiển quản lý hoặc API AWS, nó sẽ cung cấp khả năng bảo vệ DDoS trên tất cả các tài khoản AWS được liên kết, hợp lý hóa việc quản lý phòng thủ DDoS trên các môi trường lớn.
 
-4. **Cost Protection During Attacks**:
-   - Shield Advanced helps mitigate the financial impact of DDoS attacks by covering increased resource costs that might result from traffic spikes or higher usage associated with attack mitigation.
+## Các trường hợp sử dụng chính
+
+1. **Protection dành cho EC2, ELB, CloudFront, Global Accelerator và Route 53**:
+   - Shield Advanced cung cấp các lớp bảo vệ bổ sung cho tài nguyên AWS, bao gồm các phiên bản EC2, bộ cân bằng tải và các điểm phân phối toàn cầu như CloudFront và Route 53, đảm bảo rằng chúng vẫn có khả năng phục hồi trước các cuộc tấn công DDoS quy mô lớn.
+
+2. **EBảo vệ ứng dụng web nâng cao**:
+   - Bằng cách sử dụng **AWS WAF** cùng với Shield Advanced, khách hàng có thể tạo các quy tắc tùy chỉnh để lọc và chặn lưu lượng truy cập web độc hại, bảo vệ các ứng dụng web khỏi các cuộc tấn công Lớp 7 tinh vi như chèn SQL, tấn công tập lệnh chéo trang (XSS) và các cuộc tấn công do bot điều khiển.
+
+3. **Khả năng phục hồi và sẵn sàng sau thảm họa**:
+   - Với khả năng hiển thị các cuộc tấn công gần như theo thời gian thực, Shield Advanced cho phép phản hồi nhanh chóng nhằm giảm thiểu các cuộc tấn công DDoS, đảm bảo rằng các ứng dụng quan trọng vẫn trực tuyến và hoạt động.
+
+4. **Bảo vệ chi phí trong các cuộc tấn công**:
+   - Shield Advanced giúp giảm thiểu tác động tài chính của các cuộc tấn công DDoS bằng cách bù đắp chi phí tài nguyên gia tăng có thể do lưu lượng truy cập tăng đột biến hoặc mức sử dụng cao hơn liên quan đến giảm thiểu cuộc tấn công.

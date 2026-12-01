@@ -1,151 +1,162 @@
 # Amazon RDS (Relational Database Service)
 
-Amazon RDS (Relational Database Service) is a fully managed database service that simplifies the process of setting up, operating, and scaling relational databases in the cloud. AWS offers six familiar database engines for RDS, including:
+## Note ôn thi DEA-C01
+
+- **Chọn RDS** cho OLTP quan hệ với giao dịch, join, chuẩn dữ liệu và SQL engine quen thuộc. Chọn Redshift cho kho dữ liệu phân tích quy mô lớn.
+- **HA và scale đọc**: Multi-AZ DB instance dùng standby cho failover; standby dạng này không phục vụ đọc. Read replica phục vụ đọc và thường sao chép bất đồng bộ. Multi-AZ DB cluster là mô hình khác, có reader instance phục vụ đọc.
+- **Backup**: automated backup + log cho PITR trong retention. Manual snapshot tồn tại tới khi xóa. Restore tạo DB mới. Storage autoscaling tăng dung lượng khi gần đầy, không tự giảm dung lượng.
+- **Tự kiểm tra.** Yêu cầu giảm downtime do lỗi AZ và tăng năng lực đọc báo cáo? Chọn hình thức Multi-AZ phù hợp và dùng reader/replica đáp ứng tải đọc. Chấp nhận replication lag nếu dùng read replica.
+
+[Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) · [Multi-AZ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html)
+
+---
+
+Amazon RDS (Relational Database Service) là dịch vụ cơ sở dữ liệu được quản lý hoàn toàn giúp đơn giản hóa quá trình thiết lập, vận hành và mở rộng cơ sở dữ liệu quan hệ trên đám mây. AWS cung cấp sáu công cụ cơ sở dữ liệu quen thuộc cho RDS, bao gồm:
 
 - **Amazon Aurora**
 - **PostgreSQL**
 - **MySQL**
 - **MariaDB**
-- **Oracle Database**
-- **SQL Server**
+- **Cơ sở dữ liệu Oracle**
+- Máy chủ **SQL**
 
-RDS handles routine database tasks such as hardware provisioning, database setup, patching, backups, and scaling, allowing users to focus on their applications rather than on database management. Amazon RDS is designed for applications with traditional relational database needs but **is not meant for Big Data** scenarios.
+RDS xử lý các tác vụ cơ sở dữ liệu thông thường như cung cấp phần cứng, thiết lập cơ sở dữ liệu, vá lỗi, sao lưu và mở rộng quy mô, cho phép người dùng tập trung vào ứng dụng của họ thay vì quản lý cơ sở dữ liệu. Amazon RDS được thiết kế cho các ứng dụng có nhu cầu cơ sở dữ liệu quan hệ truyền thống nhưng **không dành cho các kịch bản Big Data**.
 
-## High Availability and Durability
+## Tính sẵn sàng và độ bền cao
 
-Amazon RDS provides several features to ensure the availability and durability of your database deployments.
+Amazon RDS cung cấp một số tính năng để đảm bảo tính khả dụng và độ bền cho việc triển khai cơ sở dữ liệu của bạn.
 
-### Multi-AZ Deployments
+### Triển khai Multi-AZ
 
-RDS Multi-AZ deployments enhance availability and durability by automatically replicating data across different Availability Zones (AZs). When you enable Multi-AZ, Amazon RDS creates a primary DB instance and synchronously replicates the data to a standby instance in a different AZ. Each AZ operates on distinct, independent infrastructure to ensure high reliability.
+Triển khai RDS Multi-AZ nâng cao tính khả dụng và độ bền bằng cách tự động sao chép dữ liệu trên các Vùng sẵn sàng (AZ) khác nhau. Khi bạn bật Multi-AZ, Amazon RDS sẽ tạo một phiên bản DB chính và sao chép đồng bộ dữ liệu sang một phiên bản dự phòng trong một AZ khác. Mỗi AZ hoạt động trên cơ sở hạ tầng độc lập, riêng biệt để đảm bảo độ tin cậy cao.
 
-- In the event of a failure, RDS automatically fails over to the standby DB instance in another AZ.
-- Failover times typically range from **60 to 120 seconds**.
-- The standby takes over the primary’s DNS name.
-- The standby replica, while highly available, cannot be used for reads or writes during normal operations; it only becomes active during a failover.
-- **Cross-region Multi-AZ deployments are not supported**, but you can configure **Cross-Region Read Replicas** for disaster recovery.
+- Trong trường hợp xảy ra lỗi, RDS sẽ tự động chuyển sang phiên bản DB dự phòng ở một AZ khác.
+- Thời gian chuyển đổi dự phòng thường dao động từ **60 đến 120 giây**.
+- Chế độ chờ sẽ tiếp quản tên DNS của chính.
+- Bản sao dự phòng, mặc dù có tính sẵn sàng cao nhưng không thể được sử dụng để đọc hoặc ghi trong các hoạt động bình thường; nó chỉ hoạt động khi chuyển đổi dự phòng.
+- **Multi-AZ triển khai trên nhiều khu vực không được hỗ trợ**, nhưng bạn có thể định cấu hình ** Bản sao đọc chéo khu vực** để khắc phục thảm họa.
 
-### Cross-Region Automated Backups
+### Sao lưu tự động xuyên khu vực
 
-RDS supports **Cross-Region Automated Backups**, **Manual Snapshots**, and **Read Replicas** across regions, which enable enhanced disaster recovery and high availability solutions. Automated backups can be copied to a different region, helping to protect against regional failures.
+RDS hỗ trợ **Sao lưu tự động trên nhiều khu vực**, ** Ảnh snapshot thủ công** và ** Read Replicas** trên các khu vực, cho phép các giải pháp khắc phục thảm họa nâng cao và tính sẵn sàng cao. Các bản sao lưu tự động có thể được sao chép sang một khu vực khác, giúp bảo vệ khỏi các lỗi khu vực.
 
-Read Replicas allow you to offload read traffic from your primary DB instance. These replicas can be asynchronously copied from the source instance and even promoted to become a standalone source in case of failure. This feature is valuable for **disaster recovery (DR)** and can be implemented across multiple AWS regions for additional resilience.
+Bản sao chỉ có quyền đọc cho phép bạn giảm tải lưu lượng đọc từ phiên bản cơ sở dữ liệu chính của mình. Các bản sao này có thể được sao chép không đồng bộ từ phiên bản nguồn và thậm chí được thăng cấp thành nguồn độc lập trong trường hợp bị lỗi. Tính năng này có giá trị đối với **khả năng phục hồi sau thảm họa (DR)** và có thể được triển khai trên nhiều vùng AWS để tăng cường khả năng phục hồi.
 
-- The maximum number of read replicas depends on the database engine but generally supports up to **5 replicas**.
-- Read replicas can be in the same region or in a different region.
+- Số lượng bản sao đọc tối đa tùy thuộc vào công cụ cơ sở dữ liệu nhưng thường hỗ trợ tối đa **5 bản sao**.
+- Bản sao đã đọc có thể ở cùng một khu vực hoặc ở một khu vực khác.
 
-## Security
+## Bảo mật
 
-RDS provides various layers of security to protect your data.
+RDS cung cấp nhiều lớp bảo mật khác nhau để bảo vệ dữ liệu của bạn.
 
-### Data Encryption
+### Mã hóa dữ liệu
 
-RDS supports **encryption at rest** using **AWS Key Management Service (KMS)**, as well as **encryption in transit** with **SSL/TLS**. You can encrypt your database connections, ensuring that sensitive data is securely transmitted between your applications and your database.
+RDS hỗ trợ **encryption khi lưu trữ** bằng cách sử dụng ** AWS Key Management Service (KMS)**, cũng như ** encryption khi chuyển tiếp** với ** SSL/TLS**. Bạn có thể mã hóa các kết nối cơ sở dữ liệu của mình, đảm bảo rằng dữ liệu nhạy cảm được truyền an toàn giữa các ứng dụng và cơ sở dữ liệu của bạn.
 
-- **SSL certificates** are automatically created and installed when you provision an RDS instance.
-- For **MySQL**, you launch the MySQL client using the `–ssl` parameter to reference the public key to encrypt connections.
-- For **PostgreSQL**, you can force all connections to your PostgreSQL DB instance to use SSL.
+- Chứng chỉ **SSL** được tạo và cài đặt tự động khi bạn cung cấp phiên bản RDS.
+- Đối với **MySQL**, bạn khởi chạy ứng dụng khách MySQL bằng cách sử dụng tham số `–ssl` để tham chiếu khóa chung nhằm mã hóa các kết nối.
+- Đối với **PostgreSQL**, bạn có thể buộc tất cả các kết nối đến phiên bản DB PostgreSQL của mình sử dụng SSL.
 
-Amazon RDS does not support enabling encryption for an existing database instance directly. To encrypt an existing unencrypted RDS database, the recommended approach is to take a snapshot of the unencrypted database, copy the snapshot with encryption, and then restore the RDS instance from this encrypted snapshot.
+Amazon RDS không hỗ trợ kích hoạt mã hóa trực tiếp cho phiên bản cơ sở dữ liệu hiện có. Để mã hóa cơ sở dữ liệu RDS hiện không được mã hóa, phương pháp được đề xuất là chụp ảnh nhanh cơ sở dữ liệu không được mã hóa, sao chép ảnh snapshot bằng mã hóa, sau đó khôi phục phiên bản RDS từ ảnh snapshot được mã hóa này.
 
-### Networking and Access Control
+### Kiểm soát truy cập và kết nối mạng
 
-RDS supports Virtual Private Cloud (VPC) configurations, allowing you to isolate your database instances in your own network environment. **VPC Security Groups** and **IAM roles** are used to control access to your RDS instances.
+RDS hỗ trợ cấu hình Virtual Private Cloud (VPC), cho phép bạn cách ly các phiên bản cơ sở dữ liệu trong môi trường mạng của riêng bạn. **VPC Nhóm bảo mật** và ** IAM vai trò** được sử dụng để kiểm soát quyền truy cập vào các phiên bản RDS của bạn.
 
-## Backup and Recovery
+## Sao lưu và phục hồi
 
-RDS offers automated backups, point-in-time recovery, and manual snapshots, which help protect your data and ensure business continuity.
+RDS cung cấp tính năng sao lưu tự động, khôi phục tại thời điểm và ảnh snapshot thủ công, giúp bảo vệ dữ liệu của bạn và đảm bảo tính liên tục của hoạt động kinh doanh.
 
-### Automated Backups
+### Sao lưu tự động
 
-Amazon RDS allows you to configure automated backups to ensure that you can restore your database to any point in time within the retention period. The backups are stored in **Amazon S3**, and you can restore your database to any second during the backup retention period.
+Amazon RDS cho phép bạn định cấu hình sao lưu tự động để đảm bảo rằng bạn có thể khôi phục cơ sở dữ liệu của mình vào bất kỳ thời điểm nào trong thời gian lưu giữ. Các bản sao lưu được lưu trữ trong **Amazon S3** và bạn có thể khôi phục cơ sở dữ liệu của mình về bất kỳ giây nào trong thời gian lưu giữ bản sao lưu.
 
-- Automated backups are enabled by default and provide point-in-time recovery.
-- You can specify a backup window for RDS to minimize disruption during backups.
+- Sao lưu tự động được bật theo mặc định và cung cấp khả năng khôi phục tại thời điểm.
+- Bạn có thể chỉ định cửa sổ sao lưu cho RDS để giảm thiểu sự gián đoạn trong quá trình sao lưu.
 
-### Manual Snapshots
+### Ảnh snapshot thủ công
 
-You can take manual snapshots of your DB instances at any time. These snapshots are stored in **Amazon S3** and can be restored as new DB instances. Unlike automated backups, manual snapshots are retained until you delete them.
+Bạn có thể chụp ảnh nhanh thủ công các phiên bản DB của mình bất kỳ lúc nào. Những ảnh snapshot này được lưu trữ trong **Amazon S3** và có thể được khôi phục dưới dạng phiên bản DB mới. Không giống như sao lưu tự động, ảnh snapshot thủ công được giữ lại cho đến khi bạn xóa chúng.
 
-- Snapshots can be shared across AWS accounts.
-- Manual snapshots are ideal for retaining consistent backups of your database.
+- Ảnh snapshot có thể được chia sẻ trên các tài khoản AWS.
+- Ảnh snapshot thủ công là giải pháp lý tưởng để giữ lại các bản sao lưu nhất quán cho cơ sở dữ liệu của bạn.
 
-## Caching with ElastiCache
+## Bộ nhớ đệm với ElastiCache
 
-Amazon ElastiCache is an ideal front-end for data stores such as Amazon RDS, providing a high-performance middle tier for applications with extremely high request rates and/or low latency requirements. The best part of caching is that it’s minimally invasive to implement and by doing so, your application performance regarding both scale and speed is dramatically improved.
+Amazon ElastiCache là một ứng dụng ngoại vi lý tưởng cho các kho dữ liệu như Amazon RDS, cung cấp tầng giữa hiệu suất cao cho các ứng dụng có tỷ lệ yêu cầu cực cao và/hoặc yêu cầu độ trễ thấp. Phần tốt nhất của bộ nhớ đệm là nó ít xâm lấn khi triển khai và bằng cách đó, hiệu suất ứng dụng của bạn cả về quy mô và tốc độ sẽ được cải thiện đáng kể.
 
-## Performance and Scaling
+## Hiệu suất và mở rộng quy mô
 
-Amazon RDS is designed to scale easily with your application. Scaling can be achieved both vertically (by changing instance types) and horizontally (via read replicas).
+Amazon RDS được thiết kế để dễ dàng mở rộng quy mô với ứng dụng của bạn. Có thể đạt được quy mô theo cả chiều dọc (bằng cách thay đổi loại phiên bản) và chiều ngang (thông qua bản sao chỉ có quyền đọc).
 
-### Vertical Scaling
+### Chia tỷ lệ dọc
 
-You can vertically scale your database by modifying the instance type of your DB instance. This allows you to increase CPU, RAM, and storage capacity to handle more load or larger datasets. However, vertical scaling can involve some downtime.
+Bạn có thể mở rộng quy mô cơ sở dữ liệu theo chiều dọc bằng cách sửa đổi loại phiên bản của phiên bản DB. Điều này cho phép bạn tăng CPU, RAM và dung lượng lưu trữ để xử lý nhiều tải hơn hoặc bộ dữ liệu lớn hơn. Tuy nhiên, việc chia tỷ lệ theo chiều dọc có thể kéo theo một số thời gian ngừng hoạt động.
 
-### Horizontal Scaling
+### Chia tỷ lệ theo chiều ngang
 
-**Read Replicas** allow for horizontal scaling by offloading read traffic from the primary DB instance. This increases read throughput and provides higher availability for applications that require read-heavy workloads. Read replicas can be used to:
+**Read Replicas** cho phép mở rộng theo chiều ngang bằng cách giảm tải lưu lượng đọc từ phiên bản DB chính. Điều này làm tăng thông lượng đọc và cung cấp tính khả dụng cao hơn cho các ứng dụng yêu cầu workload đọc nhiều. Bản sao đã đọc có thể được sử dụng để:
 
-- Distribute read traffic.
-- Serve as a disaster recovery mechanism by promoting a read replica to the primary DB instance in case of a failure.
+- Phân phối lưu lượng đọc.
+- Hoạt động như một cơ chế khắc phục thảm họa bằng cách thúc đẩy bản sao đọc cho phiên bản DB chính trong trường hợp xảy ra lỗi.
 
-### Aurora vs. RDS
+### Aurora so với RDS
 
-While Amazon RDS supports multiple engines, **Amazon Aurora** is specifically optimized for high performance and scalability. Aurora offers **five times the throughput of MySQL** and **three times the throughput of PostgreSQL**.
+Trong khi Amazon RDS hỗ trợ nhiều công cụ, **Amazon Aurora** được tối ưu hóa đặc biệt để có hiệu suất cao và khả năng mở rộng. Aurora cung cấp ** thông lượng gấp năm lần MySQL** và ** gấp ba lần thông lượng PostgreSQL**.
 
-- Aurora replicates data **six times** across three Availability Zones, offering higher durability than traditional RDS.
-- Failover in Aurora happens automatically via **read replicas**, whereas in RDS Multi-AZ, the failover is typically to a standby replica.
-- Aurora scales quickly as it separates **compute** and **storage**, enabling automatic storage scaling without downtime.
+- Aurora sao chép dữ liệu **sáu lần** trên ba Vùng sẵn sàng, mang lại độ bền cao hơn RDS truyền thống.
+- Chuyển đổi dự phòng trong Aurora diễn ra tự động thông qua **read replicas**, trong khi ở RDS Multi-AZ, chuyển đổi dự phòng thường là bản sao dự phòng.
+- Aurora mở rộng quy mô nhanh chóng khi tách **compute** và ** storage**, cho phép tự động mở rộng quy mô lưu trữ mà không có thời gian ngừng hoạt động.
 
-## Upgrades and Maintenance
+## Nâng cấp và bảo trì
 
-### Engine Version Upgrades
+### Nâng cấp phiên bản động cơ
 
-Upgrades to the database engine level require downtime. Even if your Amazon RDS DB instance uses a Multi-AZ deployment, both the primary and standby DB instances are upgraded at the same time. This causes downtime until the upgrade is complete, and the duration of the downtime varies based on the size of your database instance.
+Việc nâng cấp lên cấp công cụ cơ sở dữ liệu yêu cầu thời gian ngừng hoạt động. Ngay cả khi phiên bản DB Amazon RDS của bạn sử dụng triển khai Multi-AZ thì cả phiên bản DB chính và phiên bản dự phòng đều được nâng cấp cùng lúc. Điều này gây ra thời gian ngừng hoạt động cho đến khi quá trình nâng cấp hoàn tất và thời gian ngừng hoạt động thay đổi tùy theo kích thước phiên bản cơ sở dữ liệu của bạn.
 
-- To minimize downtime, RDS applies operating system updates in a staged process:
-  1. Perform maintenance on the standby.
-  2. Promote the standby to primary.
-  3. Perform maintenance on the old primary, which becomes the new standby.
+- Để giảm thiểu thời gian ngừng hoạt động, RDS áp dụng các bản cập nhật hệ điều hành theo quy trình theo từng giai đoạn:
+  1. Thực hiện bảo trì ở chế độ chờ.
+  2. Nâng cấp chế độ chờ lên chính.
+  3. Thực hiện bảo trì trên thiết bị chính cũ, thiết bị này sẽ trở thành thiết bị dự phòng mới.
 
-### Warm Standby
+### Chế độ chờ ấm áp
 
-The term **warm standby** is used to describe a **disaster recovery (DR)** scenario in which a scaled-down version of a fully functional environment is always running in the cloud. A warm standby solution extends the **pilot light** concept and ensures that essential services are always operational, which decreases recovery time.
+Thuật ngữ **warm dự phòng** được sử dụng để mô tả kịch bản ** khả năng phục hồi sau thảm họa (DR)** trong đó phiên bản thu nhỏ của môi trường đầy đủ chức năng luôn chạy trên đám mây. Giải pháp dự phòng ấm mở rộng khái niệm ** pilot light** và đảm bảo rằng các dịch vụ thiết yếu luôn hoạt động, giúp giảm thời gian phục hồi.
 
-- A warm standby solution involves duplicating business-critical systems in AWS, ensuring they are always available for rapid recovery.
+- Giải pháp dự phòng ấm bao gồm việc sao chép các hệ thống quan trọng trong kinh doanh trong AWS, đảm bảo chúng luôn sẵn sàng để phục hồi nhanh chóng.
 
-### Pilot Light
+### Đèn hoa tiêu
 
-The **pilot light** DR strategy is akin to a backup-and-restore approach. A minimal version of the critical system is always running in AWS, and full-scale recovery is enabled once a failure is detected. This is beneficial for maintaining **core elements** of your system in AWS.
+Chiến lược **pilot light** DR gần giống với phương pháp sao lưu và khôi phục. Phiên bản tối thiểu của hệ thống quan trọng luôn chạy trong AWS và khả năng khôi phục toàn diện được kích hoạt sau khi phát hiện thấy lỗi. Điều này có lợi cho việc duy trì các phần tử ** core** của hệ thống của bạn trong AWS.
 
-- The pilot light approach enables rapid scaling of the environment once a disaster occurs.
+- Phương pháp tiếp cận ánh sáng thí điểm cho phép mở rộng quy mô môi trường một cách nhanh chóng khi thảm họa xảy ra.
 
-### Multi-Site
+### Nhiều trang web
 
-A **multi-site** solution operates across both AWS and your on-premises infrastructure in an **active-active configuration**. Data replication methods will depend on the recovery point objectives (RPO) that you define for your environment.
+A **nhiều trang web** giải pháp hoạt động trên cả AWS và cơ sở hạ tầng tại chỗ của bạn trong một ** cấu hình hoạt động tích cực**. Các phương pháp sao chép dữ liệu sẽ phụ thuộc vào mục tiêu điểm khôi phục (RPO) mà bạn xác định cho môi trường của mình.
 
-## RDS Storage Auto Scaling
+## RDS Lưu trữ Auto Scaling
 
-Amazon RDS provides **storage auto-scaling** to automatically adjust your storage capacity in response to growing database workloads. With storage auto-scaling, there is no downtime involved, making it an efficient and seamless way to handle increasing storage demands.
+Amazon RDS cung cấp khả năng tự động mở rộng quy mô **storage** để tự động điều chỉnh dung lượng lưu trữ của bạn nhằm đáp ứng workload cơ sở dữ liệu ngày càng tăng. Với tính năng tự động thay đổi quy mô lưu trữ, không có thời gian ngừng hoạt động, khiến đây trở thành một cách hiệu quả và liền mạch để xử lý nhu cầu lưu trữ ngày càng tăng.
 
-- When your database nears its storage capacity, RDS automatically increases the allocated storage size to accommodate the additional data.
+- Khi cơ sở dữ liệu của bạn gần đạt dung lượng lưu trữ, RDS sẽ tự động tăng kích thước lưu trữ được phân bổ để chứa dữ liệu bổ sung.
 
-## Best Practices
+## Thực tiễn tốt nhất
 
-Here are some best practices for managing Amazon RDS:
+Dưới đây là một số phương pháp hay nhất để quản lý Amazon RDS:
 
-- **Monitor System Metrics**: Use **Amazon CloudWatch** to monitor memory, CPU usage, replica lag, and storage. Set up alarms to notify you when these metrics exceed thresholds to ensure system performance and availability.
+- **Monitor System Metrics**: Sử dụng ** Amazon CloudWatch** để giám sát bộ nhớ, mức sử dụng CPU, độ trễ của bản sao và bộ lưu trữ. Thiết lập cảnh báo để thông báo cho bạn khi các số liệu này vượt quá ngưỡng nhằm đảm bảo hiệu suất và tính khả dụng của hệ thống.
 
-- **Scale Storage as Needed**: Scale your DB instance when you're nearing storage capacity limits. Always maintain some buffer in storage and memory to handle unforeseen demand spikes.
+- **Điều chỉnh quy mô lưu trữ khi cần**: Thay đổi quy mô phiên bản DB của bạn khi bạn sắp đạt đến giới hạn dung lượng lưu trữ. Luôn duy trì một số vùng đệm trong bộ lưu trữ và bộ nhớ để xử lý các nhu cầu tăng đột biến không lường trước được.
 
-- **Automate Backups**: Enable automatic backups and schedule them during periods of low database activity to minimize disruption. Set your backup window to occur during the daily low in write IOPS.
+- **Tự động sao lưu**: Cho phép sao lưu tự động và lên lịch sao lưu trong khoảng thời gian cơ sở dữ liệu ít hoạt động để giảm thiểu gián đoạn. Đặt khoảng thời gian sao lưu của bạn diễn ra trong thời gian IOPS ghi thấp hàng ngày.
 
-- **DNS Caching**: If your application is caching the **Domain Name System (DNS)** data of your DB instances, set a **time-to-live (TTL)** value of less than 30 seconds to ensure clients always get the most recent information about your DB instance.
+- **Bộ nhớ đệm DNS**: Nếu ứng dụng của bạn đang lưu vào bộ nhớ đệm ** Hệ thống tên miền (DNS)** dữ liệu của các phiên bản DB của bạn, hãy đặt ** thời gian tồn tại (TTL)** giá trị dưới 30 giây để đảm bảo khách hàng luôn nhận được thông tin mới nhất về phiên bản DB của bạn.
 
-- **Enhanced Monitoring**: Enable **Enhanced Monitoring** to get real-time metrics for your DB instance’s operating system, providing deeper insights into its performance.
+- **EGiám sát nâng cao**: Bật ** EGiám sát nâng cao** để nhận số liệu thời gian thực cho hệ điều hành phiên bản DB của bạn, cung cấp thông tin chuyên sâu hơn về hiệu suất của phiên bản đó.
 
-- **Optimize MySQL and MariaDB Tables**: Avoid tables growing too large. If your table sizes approach the 16 TiB limit for MySQL or MariaDB, partition large tables. Ensure fewer than 10,000 tables are present across all databases in your instance.
+- **Tối ưu hóa các bảng MySQL và MariaDB**: Tránh các bảng phát triển quá lớn. Nếu kích thước bảng của bạn đạt đến giới hạn 16 TiB cho MySQL hoặc MariaDB, hãy phân vùng các bảng lớn. Đảm bảo có ít hơn 10.000 bảng trên tất cả cơ sở dữ liệu trong phiên bản của bạn.
 
-- **Autovacuum for PostgreSQL**: Use **autovacuum** to maintain the health of your PostgreSQL DB instance. Autovacuum automates the execution of **VACUUM** and **ANALYZE** commands, which help reclaim storage occupied by dead tuples and ensure that the database statistics are up-to-date.
+- **Autovacuum dành cho PostgreSQL**: Sử dụng ** autovacuum** để duy trì tình trạng của phiên bản DB PostgreSQL của bạn. Autovacuum tự động thực thi các lệnh ** VACUUM** và ** ANALYZE**, giúp lấy lại bộ nhớ bị chiếm bởi các bộ dữ liệu chết và đảm bảo rằng số liệu thống kê cơ sở dữ liệu được cập nhật.
 
-> **Note:** Important to know about PostgreSQL, you can explicitly use the LOCK command in your application code to control the level. PostGIS extensions to handle spatial and geographic data.
+> **Lưu ý:** Điều quan trọng cần biết về PostgreSQL, bạn có thể sử dụng rõ ràng lệnh LOCK trong mã ứng dụng của mình để kiểm soát cấp độ. Các phần mở rộng PostGIS để xử lý dữ liệu không gian và địa lý.

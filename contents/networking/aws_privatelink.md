@@ -1,37 +1,47 @@
 # AWS PrivateLink
 
-**AWS PrivateLink** enables private, secure communication between your **VPC** and supported AWS services, third-party services, or your own services across different VPCs—without using the public internet. With PrivateLink, traffic flows entirely within the **AWS network**, avoiding exposure to the internet, making it more secure.
+## Note ôn thi DEA-C01
 
-AWS PrivateLink uses **interface endpoints** to establish connections to services. These interface endpoints are **Elastic Network Interfaces (ENIs)** that provide a private IP address for the service you're connecting to, whether it's an AWS service or a service hosted in another VPC.
+- **PrivateLink** cung cấp quyền truy cập riêng tới dịch vụ qua interface endpoint trong VPC của consumer. Endpoint có ENI/private IP và security group; private DNS có thể giữ nguyên hostname dịch vụ.
+- **Phân biệt**: dùng peering/TGW nếu cần định tuyến mạng rộng giữa VPC. Dùng PrivateLink nếu chỉ cần mở endpoint của dịch vụ. Với S3/DynamoDB từ VPC, cân nhắc gateway endpoint nếu phù hợp đường truy cập.
+- **Tự kiểm tra.** Worker private cần gọi Secrets Manager không qua internet hoặc NAT? Tạo interface VPC endpoint cho Secrets Manager, kiểm tra DNS và security group.
 
-## How AWS PrivateLink Works
+[AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html)
 
-- **Service Provider VPC**: The VPC that hosts the service you want to share. The service is exposed via a **network load balancer (NLB)** or **AWS service endpoint**.
+---
 
-- **Service Consumer VPC**: The VPC that will consume the service exposed via PrivateLink. To access the service, it creates an **interface endpoint** that connects to the service provider’s NLB or service endpoint.
+**AWS PrivateLink** cho phép liên lạc riêng tư, an toàn giữa ** VPC** của bạn và các dịch vụ AWS được hỗ trợ, dịch vụ của bên thứ ba hoặc dịch vụ của riêng bạn trên các VPC khác nhau—mà không cần sử dụng Internet công cộng. Với PrivateLink, lưu lượng truy cập hoàn toàn nằm trong mạng ** AWS**, tránh tiếp xúc với internet, giúp mạng an toàn hơn.
 
-The key difference here is that **PrivateLink** doesn’t involve any type of site-to-site VPN connection or even dedicated physical connections like AWS Direct Connect. Instead, it focuses on **privately accessing services** over a network interface with **no exposure to the public internet**.
+AWS PrivateLink sử dụng **endpoint giao diện** để thiết lập các kết nối tới các dịch vụ. Các endpoint giao diện này là ** Giao diện mạng linh hoạt (ENI)** cung cấp địa chỉ IP riêng cho dịch vụ bạn đang kết nối, cho dù đó là dịch vụ AWS hay dịch vụ được lưu trữ trong một VPC khác.
 
-## PrivateLink vs. Site-to-Site VPN & Direct Connect
+## AWS PrivateLink hoạt động như thế nào
 
-- **Site-to-Site VPN** and **AWS Direct Connect** are primarily used for connecting **entire networks** (on-premises environments or different VPCs) to your AWS infrastructure.
+- **Nhà cung cấp dịch vụ VPC**: VPC lưu trữ dịch vụ mà bạn muốn chia sẻ. Dịch vụ này được cung cấp thông qua bộ cân bằng tải mạng **(NLB)** hoặc ** AWS endpoint dịch vụ**.
 
-- **AWS PrivateLink**, on the other hand, is focused on securely accessing specific services within AWS. You typically use PrivateLink when you want to connect to AWS services (like S3, DynamoDB) or your own services hosted in a different VPC securely over a private network, without exposing traffic to the public internet.
+- **consumer dịch vụ VPC**: VPC sẽ sử dụng dịch vụ được cung cấp thông qua PrivateLink. Để truy cập dịch vụ, nó tạo ra một ** endpoint giao diện** kết nối với NLB hoặc endpoint dịch vụ của nhà cung cấp dịch vụ.
 
-| Feature                        | **Site-to-Site VPN**                           | **AWS Direct Connect**                        | **AWS PrivateLink**                           |
+Điểm khác biệt chính ở đây là **PrivateLink** không liên quan đến bất kỳ loại kết nối VPN site-to-site nào hoặc thậm chí các kết nối vật lý chuyên dụng như AWS Direct Connect. Thay vào đó, nó tập trung vào ** truy cập riêng tư vào các dịch vụ** qua giao diện mạng với ** không tiếp xúc với internet công cộng**.
+
+## PrivateLink so với Site-to-Site VPN & Direct Connect
+
+- **Site-to-Site VPN** và ** AWS Direct Connect** chủ yếu được sử dụng để kết nối các mạng ** entire** (môi trường tại chỗ hoặc các VPC khác nhau) với cơ sở hạ tầng AWS của bạn.
+
+- Mặt khác, **AWS PrivateLink** tập trung vào việc truy cập an toàn các dịch vụ cụ thể trong AWS. Bạn thường sử dụng PrivateLink khi muốn kết nối với các dịch vụ AWS (như S3, DynamoDB) hoặc các dịch vụ của riêng bạn được lưu trữ trong một VPC khác một cách an toàn qua mạng riêng mà không làm lộ lưu lượng truy cập vào Internet công cộng.
+
+| Tính năng                        | **Site-to-Site VPN**                           | ** AWS Direct Connect**                        | ** AWS PrivateLink**                           |
 |--------------------------------|------------------------------------------------|---------------------------------------------|---------------------------------------------|
-| **Purpose**                    | Connect on-premises networks to AWS            | Establish private, dedicated connections from on-premises to AWS | Securely connect to AWS services or services hosted in other VPCs within AWS |
-| **Connection Type**            | VPN connection over the internet               | Dedicated, private connection               | Private connection over the AWS network (no internet exposure) |
-| **Use Case**                   | On-premises to AWS VPC network connectivity    | Dedicated, high-performance AWS network connection | Service-to-service or service-to-VPC secure communication |
-| **Encryption**                 | IPsec encryption by default                    | No encryption; must use IPsec or other options | Traffic is automatically encrypted within the AWS network |
-| **Cost**                       | Lower cost (uses public internet)              | Higher cost (dedicated network)             | Pay-as-you-go based on endpoints and data transfer |
-| **Latency and Throughput**     | Varies based on internet conditions            | Low latency, high throughput                | Low latency, optimal for service-to-service communications |
-| **Configuration Complexity**   | Easy, quick setup                              | Requires setup time and higher investment    | Simplified configuration, no physical infrastructure needed |
+| **Mục đích**                    | Kết nối mạng tại chỗ với AWS            | Thiết lập các kết nối riêng tư, chuyên dụng từ tại chỗ đến AWS | Kết nối an toàn với các dịch vụ AWS hoặc các dịch vụ được lưu trữ trong các VPC khác trong AWS |
+| **Loại kết nối**            | Kết nối VPN qua internet               | Kết nối chuyên dụng, riêng tư               | Kết nối riêng tư qua mạng AWS (không tiếp xúc với internet) |
+| **Trường hợp sử dụng**                   | Kết nối mạng AWS VPC tại chỗ    | Kết nối mạng AWS chuyên dụng, hiệu suất cao | Giao tiếp bảo mật giữa dịch vụ với dịch vụ hoặc dịch vụ với VPC |
+| **Mã hóa**                 | Mã hóa IPsec theo mặc định                    | Không mã hóa; phải sử dụng IPsec hoặc các tùy chọn khác | Lưu lượng truy cập được mã hóa tự động trong mạng AWS |
+| **Chi phí**                       | Chi phí thấp hơn (sử dụng internet công cộng)              | Chi phí cao hơn (mạng chuyên dụng)             | Trả tiền khi bạn di chuyển dựa trên endpoint và truyền dữ liệu |
+| **Độ trễ và thông lượng**     | Thay đổi tùy theo điều kiện internet            | Độ trễ thấp, thông lượng cao                | Độ trễ thấp, tối ưu cho liên lạc giữa các dịch vụ |
+| **Độ phức tạp về cấu hình**   | Thiết lập dễ dàng, nhanh chóng                              | Yêu cầu thời gian thiết lập và đầu tư cao hơn    | Cấu hình đơn giản, không cần cơ sở hạ tầng vật lý |
 
-## PrivateLink Use Cases
+## Các trường hợp sử dụng PrivateLink
 
-- **Service Access Across VPCs**: PrivateLink enables you to securely access services across VPCs. For example, if you have a service in one VPC and want another VPC to access it privately, PrivateLink can enable that communication without using public IP addresses or exposing the service to the internet.
+- **Truy cập dịch vụ trên các VPC**: PrivateLink cho phép bạn truy cập các dịch vụ một cách an toàn trên các VPC. Ví dụ: nếu bạn có một dịch vụ trong một VPC và muốn một VPC khác truy cập dịch vụ đó một cách riêng tư, PrivateLink có thể kích hoạt giao tiếp đó mà không cần sử dụng địa chỉ IP công cộng hoặc hiển thị dịch vụ trên internet.
 
-- **Accessing AWS Services Privately**: If you want to access AWS services like **S3** or **DynamoDB** securely from your VPC, you can set up PrivateLink to avoid the need for an internet gateway.
+- **Truy cập các dịch vụ AWS một cách riêng tư**: Nếu bạn muốn truy cập các dịch vụ AWS như ** S3** hoặc ** DynamoDB** một cách an toàn từ VPC của mình, bạn có thể thiết lập PrivateLink để tránh sự cần thiết của một cổng internet.
 
-- **Third-Party Service Integration**: Many third-party service providers host their services through **AWS PrivateLink**, making it easy to connect to their services securely without leaving the AWS network.
+- **Tích hợp dịch vụ của bên thứ ba**: Nhiều nhà cung cấp dịch vụ bên thứ ba lưu trữ dịch vụ của họ thông qua ** AWS PrivateLink**, giúp bạn dễ dàng kết nối với các dịch vụ của mình một cách an toàn mà không cần rời khỏi AWS mạng.

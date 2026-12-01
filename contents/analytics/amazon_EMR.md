@@ -1,93 +1,104 @@
 # Amazon EMR
 
-Amazon EMR (Elastic MapReduce) is a fully managed cloud service designed to simplify the deployment, configuration, and operation of big data frameworks like **Apache Hadoop, Apache Spark,** and other open-source data processing tools on AWS. EMR allows organizations to process vast amounts of data quickly, cost-effectively, and at scale, using **Amazon EC2 instances** that can be dynamically adjusted to meet specific workloads.
+## Note ôn thi DEA-C01
 
-One of the most common use cases for Amazon EMR is running **Apache Spark jobs** to process and analyze large datasets. EMR’s integration with **Apache Spark** enables efficient data processing for tasks such as **data transformation, ETL, and machine learning model training**.
+- **Chọn EMR** khi cần chạy Spark, Hive hoặc Hadoop và cần kiểm soát framework, cấu hình hoặc tài nguyên. EMR Serverless phù hợp khi muốn gửi job Spark/Hive mà không quản lý cluster. Glue ETL phù hợp với pipeline tích hợp Catalog và crawler.
+- **EMR on EC2** có primary điều phối, core chạy tác vụ và giữ HDFS, task tăng compute mà không giữ HDFS. Dùng Spot cho task chịu gián đoạn. Khi chạy cluster tạm, giữ input/output trong S3 và metadata trong Glue Catalog để sống qua lần tắt cluster.
+- **Spark job chậm**: xem Spark UI để kiểm tra shuffle, skew, spill, executor OOM. Nếu chỉ vài task chậm bất thường, kiểm tra phân bố khóa trước khi tăng toàn bộ cluster.
+- **Tự kiểm tra.** Cần chạy Spark mỗi đêm, dùng thư viện riêng và không giữ cluster cả ngày? Dùng EMR Serverless, hoặc cluster tạm nếu cần tùy biến ở cấp EC2.
 
-For transaction-based analytics, **Delta Lake** can be used in conjunction with Amazon EMR. Delta Lake provides ACID transaction support, scalable metadata handling, and time travel (bi-temporal querying), enabling powerful and reliable data lake architectures.
+[Amazon EMR](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html)
 
-## Key Features
+---
 
-- **Managed Big Data Frameworks**: EMR makes it easy to run distributed computing frameworks like **Apache Hadoop, Apache Spark, Apache Hive, Apache HBase, and others**. These frameworks are essential for processing massive datasets across large clusters, and EMR manages the complexity of deploying and maintaining them.
+Amazon EMR (Elastic MapReduce) là một dịch vụ đám mây được quản lý hoàn toàn được thiết kế để đơn giản hóa việc triển khai, cấu hình và vận hành các khung dữ liệu lớn như **Apache Hadoop, Apache Spark,** và các công cụ xử lý dữ liệu nguồn mở khác trên AWS. EMR cho phép các tổ chức xử lý lượng lớn dữ liệu một cách nhanh chóng, tiết kiệm chi phí và ở quy mô lớn bằng cách sử dụng ** Amazon EC2 trường hợp** có thể được điều chỉnh linh hoạt để đáp ứng workload cụ thể.
 
-- **Scalable Infrastructure**: Amazon EMR allows you to resize clusters dynamically based on your workload. Whether you're processing a small dataset or performing complex analytics on petabytes of data, you can scale your clusters up or down to optimize both performance and cost.
+Một trong những trường hợp sử dụng phổ biến nhất của Amazon EMR là chạy **Apache Spark jobs** để xử lý và phân tích các tập dữ liệu lớn. Sự tích hợp của EMR với ** Apache Spark** cho phép xử lý dữ liệu hiệu quả cho các tác vụ như chuyển đổi dữ liệu **, ETL và đào tạo mô hình học máy**.
 
-- **Cost Efficiency**: With EMR, you only pay for the resources you use while your jobs are running, making it cost-efficient for a wide range of use cases. Additionally, AWS Graviton-based instances offer a price-performance advantage, delivering up to 40% better performance for certain types of workloads compared to traditional x86 instances.
+Đối với phân tích dựa trên giao dịch, **Delta Lake** có thể được sử dụng cùng với Amazon EMR. Delta Lake cung cấp hỗ trợ giao dịch ACID, xử lý siêu dữ liệu có thể mở rộng và dịch chuyển thời gian (truy vấn hai thời gian), cho phép kiến trúc hồ dữ liệu mạnh mẽ và đáng tin cậy.
 
-- **Integrated with AWS Ecosystem**: Amazon EMR integrates seamlessly with other AWS services like Amazon S3 (for storage), Amazon RDS (for relational databases), AWS Glue (for data cataloging), and Amazon Redshift (for analytics). This allows for an end-to-end solution for big data processing and analytics in the cloud.
+## Tính năng chính
 
-## Cluster Architecture
+- **Khung dữ liệu lớn được quản lý**: EMR giúp dễ dàng chạy các khung điện toán phân tán như ** Apache Hadoop, Apache Spark, Apache Hive, Apache HBase và các khung khác**. Các khung này rất cần thiết để xử lý các tập dữ liệu lớn trên các cụm lớn và EMR quản lý sự phức tạp của việc triển khai và duy trì chúng.
 
-An Amazon EMR cluster consists of different types of nodes, each serving specific purposes in data processing:
+- **Cơ sở hạ tầng có thể mở rộng**: Amazon EMR cho phép bạn thay đổi kích thước các cụm một cách linh hoạt dựa trên workload của bạn. Cho dù bạn đang xử lý một tập dữ liệu nhỏ hay thực hiện phân tích phức tạp trên hàng petabyte dữ liệu, bạn có thể mở rộng quy mô cụm của mình lên hoặc xuống để tối ưu hóa cả hiệu suất và chi phí.
 
-1. **Master Node**:
-   - The master node manages the entire EMR cluster by running the necessary software to coordinate the distribution of tasks and data. It is responsible for task assignment, failure recovery, and managing cluster health. **It does not participate in data storage or computation.**
+- **Hiệu quả chi phí**: Với EMR, bạn chỉ trả tiền cho những tài nguyên bạn sử dụng trong khi công việc của bạn đang chạy, giúp tiết kiệm chi phí cho nhiều trường hợp sử dụng. Ngoài ra, các phiên bản dựa trên Graviton AWS mang lại lợi thế về hiệu suất về giá, mang lại hiệu suất tốt hơn tới 40% cho một số loại workload nhất định so với các phiên bản x86 truyền thống.
 
-2. **Core Nodes**:
-   - Core nodes store data and perform the computational tasks needed for data processing. These nodes are vital for both **storage** and **computation**, and they ensure that the data is replicated and available during the cluster’s lifetime.
+- **Được tích hợp với Hệ sinh thái AWS**: Amazon EMR tích hợp hoàn hảo với các dịch vụ AWS khác như Amazon S3 (để lưu trữ), Amazon RDS (cho cơ sở dữ liệu quan hệ), AWS Glue (để lập danh mục dữ liệu) và Amazon Redshift (để phân tích). Điều này cho phép cung cấp giải pháp toàn diện để xử lý và phân tích dữ liệu lớn trên đám mây.
 
-3. **Task Nodes (Optional)**:
-   - Task nodes are optional nodes that serve to augment the cluster’s processing capacity. Unlike core nodes, task nodes **do not store data** but are dedicated to executing tasks assigned by the master node. Task nodes are ideal for **scaling computation** when workloads demand additional resources. They can also be provisioned as **spot instances**, offering further cost savings.
+## Kiến trúc cụm
 
-## Storage Options
+Cụm Amazon EMR bao gồm các loại nút khác nhau, mỗi loại phục vụ các mục đích cụ thể trong xử lý dữ liệu:
 
-EMR supports several storage options to store input data, output data, and logs. Choosing the right file system depends on the specific needs of your application and the longevity of the data.
+1. **Nút chính**:
+   - Nút chính quản lý toàn bộ cụm EMR bằng cách chạy phần mềm cần thiết để điều phối việc phân phối nhiệm vụ và dữ liệu. Nó chịu trách nhiệm phân công nhiệm vụ, khắc phục lỗi và quản lý tình trạng của cụm. **Nó không tham gia lưu trữ hoặc tính toán dữ liệu.**
 
-1. **Hadoop Distributed File System (HDFS)**:
-   - HDFS is a distributed, scalable file system designed to store large data sets reliably. It splits data into blocks (typically 128MB) and replicates those blocks across different instances in the cluster, ensuring redundancy. However, one key disadvantage of HDFS is that it uses **ephemeral storage**; when the cluster terminates, the data is lost. This makes HDFS ideal for temporary or intermediate storage during data processing tasks.
+2. **Các nút lõi**:
+   - Các nút lõi lưu trữ dữ liệu và thực hiện các tác vụ tính toán cần thiết để xử lý dữ liệu. Các nút này rất quan trọng đối với cả **storage** và ** computation**, đồng thời chúng đảm bảo rằng dữ liệu được sao chép và sẵn có trong suốt vòng đời của cụm.
 
-2. **EMR File System (EMRFS)**:
-   - EMRFS is an implementation of the Hadoop file system that allows Amazon EMR to read and write data directly to **Amazon S3**. This provides a highly durable, cost-effective storage solution, as **Amazon S3** offers **persistent storage**, and your data remains intact even if the EMR cluster is terminated. **EMRFS** enables you to store large amounts of data without worrying about data loss.
+3. **Nút tác vụ (Tùy chọn)**:
+   - Các nút tác vụ là các nút tùy chọn dùng để tăng cường khả năng xử lý của cụm. Không giống như các nút lõi, các nút nhiệm vụ **không lưu trữ dữ liệu** nhưng được dành riêng để thực hiện các nhiệm vụ được giao bởi nút chính. Các nút tác vụ là lý tưởng cho ** tính toán tỷ lệ** khi workload đòi hỏi nguồn lực bổ sung. Chúng cũng có thể được cung cấp dưới dạng ** trường hợp tại chỗ**, giúp tiết kiệm chi phí hơn nữa.
 
-3. **Local File System**:
-   - The local file system refers to the local disk attached to the EC2 instances used in the EMR cluster. This is **ephemeral storage**, meaning data is lost when the instance is terminated. It is often used for caching or storing temporary data during the processing phases of a job.
+## Tùy chọn lưu trữ
 
-## External Metastores
+EMR hỗ trợ một số tùy chọn lưu trữ để lưu trữ dữ liệu đầu vào, dữ liệu đầu ra và nhật ký. Việc chọn hệ thống tệp phù hợp tùy thuộc vào nhu cầu cụ thể của ứng dụng của bạn và tuổi thọ của dữ liệu.
 
-By default, Hive stores its metastore information in a **MySQL** database located on the primary node’s file system. However, when the cluster is terminated, the primary node and its data are lost, including the metastore. To ensure the persistence of your metastore, it is recommended to use an **external metastore** that survives the termination of the cluster.
+1. **Hadoop Hệ thống tệp phân tán (HDFS)**:
+   - HDFS là một hệ thống tệp phân tán, có khả năng mở rộng được thiết kế để lưu trữ các tập dữ liệu lớn một cách đáng tin cậy. Nó chia dữ liệu thành các khối (thường là 128 MB) và sao chép các khối đó qua các phiên bản khác nhau trong cụm, đảm bảo tính dự phòng. Tuy nhiên, một nhược điểm chính của HDFS là nó sử dụng **ephemeral storage**; khi cụm kết thúc, dữ liệu sẽ bị mất. Điều này làm cho HDFS trở nên lý tưởng để lưu trữ tạm thời hoặc trung gian trong các tác vụ xử lý dữ liệu.
 
-Options for an external metastore:
+2. Hệ thống tệp **EMR (EMRFS)**:
+   - EMRFS là một triển khai hệ thống tệp Hadoop cho phép Amazon EMR đọc và ghi dữ liệu trực tiếp vào **Amazon S3**. Điều này cung cấp giải pháp lưu trữ có độ bền cao, tiết kiệm chi phí vì ** Amazon S3** cung cấp ** lưu trữ liên tục** và dữ liệu của bạn vẫn nguyên vẹn ngay cả khi cụm EMR bị chấm dứt. ** EMRFS** cho phép bạn lưu trữ lượng lớn dữ liệu mà không lo mất dữ liệu.
+
+3. **Hệ thống tệp cục bộ**:
+   - Hệ thống tệp cục bộ đề cập đến đĩa cục bộ được gắn vào các phiên bản EC2 được sử dụng trong cụm EMR. Đây là **ephemeral storage**, nghĩa là dữ liệu sẽ bị mất khi phiên bản bị chấm dứt. Nó thường được sử dụng để lưu vào bộ nhớ đệm hoặc lưu trữ dữ liệu tạm thời trong các giai đoạn xử lý công việc.
+
+## Di căn bên ngoài
+
+Theo mặc định, Hive lưu trữ thông tin di động của nó trong cơ sở dữ liệu **MySQL** nằm trên hệ thống tệp của nút chính. Tuy nhiên, khi cụm bị chấm dứt, nút chính và dữ liệu của nó sẽ bị mất, bao gồm cả kho lưu trữ di động. Để đảm bảo tính bền vững của kho lưu trữ của bạn, bạn nên sử dụng ** external metastore** vẫn tồn tại sau khi cụm kết thúc.
+
+Tùy chọn cho một di căn bên ngoài:
 
 1. **AWS Glue Data Catalog**:
-   - The AWS Glue Data Catalog is a fully managed, scalable metadata repository that allows you to store your Hive metastore outside the EMR cluster. It also integrates with various other AWS services like Amazon Athena and Amazon Redshift, making it an ideal solution for managing metadata in a cloud-native environment.
+   - AWS Glue Data Catalog là kho lưu trữ siêu dữ liệu có thể mở rộng, được quản lý hoàn toàn, cho phép bạn lưu trữ kho lưu trữ Hive của mình bên ngoài cụm EMR. Nó cũng tích hợp với nhiều dịch vụ AWS khác như Amazon Athena và Amazon Redshift, khiến nó trở thành một giải pháp lý tưởng để quản lý siêu dữ liệu trong môi trường gốc đám mây.
 
-2. **Amazon RDS or Amazon Aurora**:
-   - Alternatively, you can use Amazon RDS or Amazon Aurora to host your external Hive metastore. These managed database services offer high availability, durability, and scalability, which are crucial for storing large volumes of metadata.
+2. **Amazon RDS hoặc Amazon Aurora**:
+   - Ngoài ra, bạn có thể sử dụng Amazon RDS hoặc Amazon Aurora để lưu trữ kho lưu trữ Hive bên ngoài của mình. Các dịch vụ cơ sở dữ liệu được quản lý này cung cấp tính sẵn sàng, độ bền và khả năng mở rộng cao, những điều này rất quan trọng để lưu trữ khối lượng siêu dữ liệu lớn.
 
-When adding data directly to the file system (like HDFS or S3) without updating the Hive metastore, Hive might not recognize new partitions. In such cases, you can run the `MSCK REPAIR TABLE` command to synchronize the metadata with the actual data layout in the file system.
+Khi thêm dữ liệu trực tiếp vào hệ thống tệp (như HDFS hoặc S3) mà không cập nhật kho lưu trữ Hive, Hive có thể không nhận ra các phân vùng mới. Trong những trường hợp như vậy, bạn có thể chạy lệnh `MSCK REPAIR TABLE` để đồng bộ hóa siêu dữ liệu với bố cục dữ liệu thực tế trong hệ thống tệp.
 
-- **MSCK REPAIR TABLE**: This command scans the file system for new partitions added after table creation. It compares the file system's partition structure with the metadata stored in the Hive metastore. If it detects new partitions, it adds them to the table metadata.
+- **MSCK REPAIR TABLE**: Lệnh này quét hệ thống tệp để tìm các phân vùng mới được thêm sau khi tạo bảng. Nó so sánh cấu trúc phân vùng của hệ thống tệp với siêu dữ liệu được lưu trữ trong kho lưu trữ Hive. Nếu nó phát hiện các phân vùng mới, nó sẽ thêm chúng vào siêu dữ liệu của bảng.
 
-This is especially important for environments where new data is frequently added outside of Hive's normal partitioning system (e.g., batch processes that add files directly to HDFS or S3).
+Điều này đặc biệt quan trọng đối với các môi trường nơi dữ liệu mới thường xuyên được thêm vào bên ngoài hệ thống phân vùng thông thường của Hive (ví dụ: các quy trình hàng loạt thêm tệp trực tiếp vào HDFS hoặc S3).
 
-## Cluster Types: Transient vs Long-Running
+## Các loại cụm: Tạm thời và chạy dài
 
-Amazon EMR clusters can be categorized into two types, based on their operational lifespan and use case:
+Các cụm Amazon EMR có thể được phân loại thành hai loại, dựa trên thời gian hoạt động và trường hợp sử dụng của chúng:
 
-1. **Transient Clusters**:
-   - Transient clusters are temporary clusters launched for specific, short-term tasks such as periodic batch processing, ETL (Extract, Transform, Load) jobs, or any job that completes within a defined time frame. Once the job completes, the cluster is automatically terminated. **Cost efficiency** is a significant advantage, as you only pay for the resources used during the job’s execution.
+1. **Cụm nhất thời**:
+   - Cụm tạm thời là các cụm tạm thời được khởi chạy cho các tác vụ cụ thể, ngắn hạn như xử lý hàng loạt định kỳ, công việc ETL (Trích xuất, Chuyển đổi, Tải) hoặc bất kỳ công việc nào hoàn thành trong một khung thời gian xác định. Khi công việc hoàn thành, cụm sẽ tự động chấm dứt. **Hiệu quả chi phí** là một lợi thế đáng kể vì bạn chỉ trả tiền cho những tài nguyên được sử dụng trong quá trình thực hiện công việc.
 
-2. **Long-Running Clusters**:
-   - Long-running clusters are designed to stay active over extended periods. These clusters are typically used for **interactive data analysis**, applications that require continuous access to processed data, or services that must be available at all times. While these clusters offer **continuous access** to your data and analytics tools, they incur ongoing costs for as long as the cluster remains active.
+2. **Cụm chạy dài**:
+   - Các cụm chạy dài được thiết kế để duy trì hoạt động trong thời gian dài. Các cụm này thường được sử dụng cho **phân tích dữ liệu tương tác**, các ứng dụng yêu cầu quyền truy cập liên tục vào dữ liệu đã xử lý hoặc các dịch vụ phải luôn sẵn có. Trong khi các cụm này cung cấp ** truy cập liên tục** đối với dữ liệu và công cụ phân tích của bạn, chúng sẽ phải chịu chi phí liên tục miễn là cụm vẫn hoạt động.
 
 ## Amazon EC2 Graviton
 
-The AWS Graviton2 processors are custom-designed Arm-based processors that provide significant price-performance advantages for workloads in Amazon EC2. When used with Amazon EMR, Graviton2 instances offer up to **40% better price-performance** compared to equivalent x86-based EC2 instances. These processors are especially effective for data-intensive and cloud-native workloads, such as those typically found in big data processing tasks with Apache Spark and Hadoop.
+các AWS Bộ xử lý Graviton2 là bộ xử lý dựa trên Arm được thiết kế tùy chỉnh mang lại lợi thế đáng kể về hiệu suất và giá cả cho workload trong Amazon EC2. Khi sử dụng với Amazon EMR, phiên bản Graviton2 cung cấp tối đa **Hiệu suất giá tốt hơn 40%** so với dựa trên x86 tương đương EC2 trường hợp. Những bộ xử lý này đặc biệt hiệu quả đối với workload sử dụng nhiều dữ liệu và dựa trên nền tảng đám mây, chẳng hạn như những workload thường thấy trong các tác vụ xử lý dữ liệu lớn với Apache Spark và Hadoop.
 
-For organizations seeking to reduce costs while maintaining high performance in their EMR clusters, using Graviton-powered instances can be a compelling alternative to traditional x86-based instances.
+Đối với các tổ chức đang tìm cách giảm chi phí trong khi vẫn duy trì hiệu suất cao trong cụm EMR của họ, việc sử dụng các phiên bản được hỗ trợ bởi Graviton có thể là một giải pháp thay thế hấp dẫn cho các phiên bản dựa trên x86 truyền thống.
 
-## Spark Memory Overhead
+## Chi phí bộ nhớ Spark
 
-When running Apache Spark jobs, whether on Amazon EMR or another environment, it's important to be aware that Spark adds an overhead for memory allocation to both drivers and executors. This overhead is typically around **10%** of the requested memory.
+Khi chạy các công việc Apache Spark, cho dù trên Amazon EMR hay môi trường khác, điều quan trọng cần lưu ý là Spark bổ sung thêm chi phí phân bổ bộ nhớ cho cả trình điều khiển và trình thực thi. Chi phí này thường vào khoảng **10%** của bộ nhớ được yêu cầu.
 
-- **Why the Overhead?** Spark needs additional memory for internal operations, such as handling shuffle operations, managing task execution, and other internal activities beyond just data processing tasks. This overhead ensures enough memory to support Spark's distributed processing framework effectively.
+- **Tại sao lại có chi phí chung?** Spark cần bộ nhớ bổ sung cho các hoạt động nội bộ, chẳng hạn như xử lý các hoạt động ngẫu nhiên, quản lý việc thực thi tác vụ và các hoạt động nội bộ khác ngoài các tác vụ xử lý dữ liệu. Chi phí hoạt động này đảm bảo có đủ bộ nhớ để hỗ trợ khung xử lý phân tán của Spark một cách hiệu quả.
 
-It is crucial to account for this overhead when configuring Spark jobs to avoid out-of-memory errors and ensure sufficient memory for Spark's operations.
+Điều quan trọng là phải tính đến chi phí này khi định cấu hình công việc Spark để tránh lỗi hết bộ nhớ và đảm bảo đủ bộ nhớ cho các hoạt động của Spark.
 
 ## Amazon EMR Serverless
 
-Amazon EMR Serverless offers a serverless option for running Spark and Hive applications, allowing you to focus purely on your workloads without the need to manage clusters. With EMR Serverless, you don’t need to provision, optimize, or scale clusters manually—AWS handles the infrastructure for you. This simplifies the operation of analytics applications using open-source frameworks like Apache Spark and Apache Hive.
+Amazon EMR Serverless cung cấp tùy chọn serverless để chạy các ứng dụng Spark và Hive, cho phép bạn tập trung hoàn toàn vào workload của mình mà không cần quản lý cụm. Với EMR Serverless, bạn không cần cung cấp, tối ưu hóa hoặc mở rộng quy mô cụm theo cách thủ công—AWS xử lý cơ sở hạ tầng cho bạn. Điều này giúp đơn giản hóa hoạt động của các ứng dụng phân tích bằng cách sử dụng các khung nguồn mở như Apache Spark và Apache Hive.
 
-## Troubleshooting
+## Khắc phục sự cố
 
-The **Spark UI** is an invaluable tool for troubleshooting and optimizing Spark jobs. It provides detailed information about the execution of each job, including metrics on task execution, memory usage, and executor performance. By analyzing this information, users can identify performance bottlenecks, pinpoint delays, and fine-tune job execution to improve overall efficiency.
+**Spark UI** là một công cụ vô giá để khắc phục sự cố và tối ưu hóa các công việc Spark. Nó cung cấp thông tin chi tiết về việc thực hiện từng công việc, bao gồm các số liệu về thực thi tác vụ, mức sử dụng bộ nhớ và hiệu suất của người thực thi. Bằng cách phân tích thông tin này, người dùng có thể xác định các điểm nghẽn về hiệu suất, xác định độ trễ và tinh chỉnh việc thực hiện công việc để cải thiện hiệu quả tổng thể.

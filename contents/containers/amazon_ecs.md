@@ -1,84 +1,94 @@
 # Amazon Elastic Container Service (Amazon ECS)
 
-Amazon Elastic Container Service (ECS) is a fully managed container orchestration service provided by AWS. It allows users to run and scale Docker containers across a managed cluster of EC2 instances or in a serverless model using AWS Fargate. ECS integrates seamlessly with other AWS services, providing a powerful solution for deploying and managing containerized applications.
+## Note ôn thi DEA-C01
 
-## ECS Clusters
+- **Task definition** khai báo image, CPU/RAM, mạng và quyền. **Task** là một lần chạy; **service** duy trì số task mong muốn. Chọn Fargate để bỏ quản lý host, EC2 khi cần kiểm soát máy chủ.
+- **Execution role** để ECS agent pull image, ghi log hoặc lấy secret gắn trong task definition. **Task role** để mã trong container tự gọi S3, DynamoDB hoặc API AWS khác.
+- **Tự kiểm tra.** Container chạy được nhưng mã trong app bị S3 AccessDenied? Kiểm tra task role và policy của bucket/KMS. Nếu không pull được image thì xem execution role, mạng và thông báo stopped task.
 
-An ECS Cluster is a logical grouping of resources, such as EC2 instances or Fargate tasks, that can be used to run ECS tasks and services. Each cluster can contain multiple EC2 instances or Fargate tasks, and all resources within a cluster can communicate with each other securely within the same VPC.
+[Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html) · [IAM roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-iam-roles.html)
 
-- **EC2 Cluster:** If using the EC2 launch type, ECS tasks run on EC2 instances that you provision and manage.
-- **Fargate Cluster:** If using the Fargate launch type, tasks are managed entirely by AWS without the need for EC2 instances.
+---
 
-## Task Definitions
+Amazon Elastic Container Service (ECS) là dịch vụ điều phối vùng chứa được quản lý hoàn toàn do AWS cung cấp. Nó cho phép người dùng chạy và mở rộng quy mô các vùng chứa Docker trên một cụm phiên bản EC2 được quản lý hoặc trong mô hình serverless bằng cách sử dụng AWS Fargate. ECS tích hợp hoàn hảo với các dịch vụ AWS khác, cung cấp giải pháp mạnh mẽ để triển khai và quản lý các ứng dụng được đóng gói.
 
-A Task Definition is a blueprint that describes the containers that will be used in an ECS task. It defines various settings such as:
+## Cụm ECS
 
-- Container images (e.g., Docker images)
-- CPU and memory requirements
-- Port mappings for container networking
-- Environment variables and secrets
-- Log configuration (e.g., sending logs to CloudWatch)
-- Volumes to mount (e.g., EFS volumes)
+Cụm ECS là một nhóm tài nguyên hợp lý, chẳng hạn như các phiên bản EC2 hoặc các tác vụ Fargate, có thể được sử dụng để chạy các tác vụ và dịch vụ ECS. Mỗi cụm có thể chứa nhiều phiên bản EC2 hoặc tác vụ Fargate và tất cả tài nguyên trong một cụm có thể giao tiếp với nhau một cách an toàn trong cùng một VPC.
 
-A task definition is required for launching containers, and you can create multiple revisions of a task definition to update container configurations over time.
+- **EC2 Cụm:** Nếu sử dụng loại khởi chạy EC2, các tác vụ ECS sẽ chạy trên các phiên bản EC2 mà bạn cung cấp và quản lý.
+- **Fargate Cụm:** Nếu sử dụng loại khởi chạy Fargate, các tác vụ được quản lý hoàn toàn bởi AWS mà không cần phiên bản EC2.
 
-## ECS Tasks
+## Định nghĩa nhiệm vụ
 
-An ECS Task is the basic unit of work in ECS. A task represents one or more Docker containers running on an ECS cluster. Tasks are instantiated from task definitions and run on either EC2 instances or Fargate.
+Định nghĩa tác vụ là một bản thiết kế mô tả các vùng chứa sẽ được sử dụng trong tác vụ ECS. Nó xác định các cài đặt khác nhau như:
 
-- **Task Lifecycle:** ECS tasks can be started, stopped, and managed through the ECS service. Tasks can run on EC2 instances or in a serverless environment using Fargate.
-- **Task Placement:** ECS places tasks on instances based on defined resource requirements (CPU, memory), availability zones, and task placement strategies (e.g., binpacking, spread, etc.).
+- Hình ảnh vùng chứa (ví dụ: hình ảnh Docker)
+- Yêu cầu về CPU và bộ nhớ
+- Ánh xạ cổng cho mạng container
+- Biến môi trường và bí mật
+- Cấu hình nhật ký (ví dụ: gửi nhật ký tới CloudWatch)
+- Các tập cần gắn (ví dụ: các tập EFS)
 
-## Amazon ECS – EC2 Launch Type
+Cần có định nghĩa tác vụ để khởi chạy vùng chứa và bạn có thể tạo nhiều bản sửa đổi của định nghĩa tác vụ để cập nhật cấu hình vùng chứa theo thời gian.
 
-- **Launch Docker Containers on AWS:** The EC2 launch type is ideal for users who need to run containerized applications on a cluster of Amazon EC2 instances. You are responsible for provisioning and maintaining the EC2 instances, providing full control over the underlying infrastructure.
-- **ECS Agent on EC2 Instances:** Each EC2 instance in the ECS cluster must run the ECS Agent. This agent registers the instance with the ECS service, allowing ECS to schedule and manage tasks on that instance.
-- **Auto Scaling ECS Clusters:** ECS integrates with EC2 Auto Scaling groups to allow the ECS cluster to scale dynamically based on resource utilization such as CPU or memory. This ensures that the cluster can accommodate varying workloads while optimizing resource allocation.
-- **Manual Infrastructure Management:** With the EC2 launch type, you have full control over the infrastructure and must manage the scaling, maintenance, and security patches for EC2 instances. This offers flexibility but requires more operational overhead.
+## Nhiệm vụ ECS
 
-## Amazon ECS – Fargate Launch Type
+Nhiệm vụ ECS là đơn vị công việc cơ bản trong ECS. Một tác vụ đại diện cho một hoặc nhiều vùng chứa Docker chạy trên cụm ECS. Nhiệm vụ được khởi tạo từ định nghĩa nhiệm vụ và chạy trên phiên bản EC2 hoặc Fargate.
 
-- **Serverless Container Management:** The Fargate launch type abstracts away the need to manage EC2 instances entirely. With Fargate, you only need to define task definitions, which include the CPU and memory specifications, and AWS will handle the rest. This allows for fully serverless operation, removing the complexity of infrastructure management.
-- **Task-Level Scaling:** Fargate allows users to scale containerized applications by adjusting the number of tasks running in their ECS service. It eliminates the need for manual instance provisioning, making it ideal for dynamic workloads that require elasticity without manual intervention.
-- **Pay-as-You-Go:** Fargate charges based on the resources (CPU and memory) your tasks use during execution. This model allows you to pay only for the compute resources required for your containers, ensuring cost efficiency for variable workloads.
+- Vòng đời của **ZTask:** Các tác vụ ECS có thể được bắt đầu, dừng và quản lý thông qua dịch vụ ECS. Tác vụ có thể chạy trên phiên bản EC2 hoặc trong môi trường serverless bằng Fargate.
+- **Z Vị trí nhiệm vụ:** ECS đặt nhiệm vụ trên các phiên bản dựa trên yêu cầu tài nguyên đã xác định (CPU, bộ nhớ), vùng khả dụng và chiến lược sắp xếp nhiệm vụ (ví dụ: đóng gói, phân bổ, v.v.).
 
-## IAM Roles for ECS
+## Amazon ECS – Loại phóng EC2
 
-- **EC2 Instance Profile (EC2 Launch Type Only):** Each EC2 instance in the ECS cluster requires an associated EC2 instance profile. This profile allows the ECS agent to interact with AWS services on behalf of the instance, such as pulling Docker images from Amazon ECR, pushing logs to CloudWatch, and retrieving sensitive information from services like Secrets Manager or SSM Parameter Store.
-- **ECS Task Role:** Each ECS task can have an IAM role assigned specifically to it, known as the ECS task role. This role allows the task to access AWS resources such as S3, DynamoDB, and other services necessary for its operation. Each ECS service can define different roles for different tasks, providing fine-grained access control.
+- **Khởi chạy bộ chứa Docker trên AWS:** Loại khởi chạy EC2 lý tưởng cho người dùng cần chạy các ứng dụng được chứa trong bộ chứa trên một cụm phiên bản Amazon EC2. Bạn chịu trách nhiệm cung cấp và duy trì các phiên bản EC2, cung cấp toàn quyền kiểm soát cơ sở hạ tầng cơ bản.
+- Tác nhân **ECS trên EC2 Phiên bản:** Mỗi phiên bản EC2 trong cụm ECS phải chạy Tác nhân ECS. Tác nhân này đăng ký phiên bản với dịch vụ ECS, cho phép ECS lên lịch và quản lý các tác vụ trên phiên bản đó.
+- **Auto Scaling ECS Cụm:** ECS tích hợp với các nhóm EC2 Auto Scaling để cho phép cụm ECS mở rộng quy mô linh hoạt dựa trên việc sử dụng tài nguyên như CPU hoặc bộ nhớ. Điều này đảm bảo rằng cụm có thể đáp ứng các workload khác nhau trong khi tối ưu hóa việc phân bổ tài nguyên.
+- **Quản lý cơ sở hạ tầng thủ công:** Với loại khởi chạy EC2, bạn có toàn quyền kiểm soát cơ sở hạ tầng và phải quản lý các bản vá bảo mật, bảo trì và mở rộng quy mô cho các phiên bản EC2. Điều này mang lại sự linh hoạt nhưng đòi hỏi nhiều chi phí hoạt động hơn.
 
-## Amazon ECS – Load Balancer Integrations
+## Amazon ECS – Loại phóng Fargate
 
-- **Application Load Balancer (ALB):** The ALB is the most commonly used load balancer with ECS. It supports advanced routing features like host-based routing, path-based routing, and WebSocket support, making it a versatile choice for most ECS workloads. ALBs automatically distribute incoming traffic across the tasks in your ECS service, improving fault tolerance and scalability.
-- **Network Load Balancer (NLB):** NLB is used for high-throughput, low-latency applications that require performance at the network layer. It is ideal for use cases requiring high-performance workloads, including those that handle millions of requests per second. NLB can be paired with AWS PrivateLink to securely access ECS services from within a VPC.
-- **Classic Load Balancer (CLB):** Although the Classic Load Balancer is still supported, it is not recommended for modern use cases. CLB lacks many of the advanced features provided by ALB and NLB, such as the ability to handle containerized applications running on Fargate.
+- **Quản lý vùng chứa không máy chủ:** Kiểu khởi chạy Fargate loại bỏ nhu cầu quản lý hoàn toàn các phiên bản EC2. Với Fargate, bạn chỉ cần xác định định nghĩa tác vụ, bao gồm thông số kỹ thuật của CPU và bộ nhớ, AWS sẽ xử lý phần còn lại. Điều này cho phép vận hành hoàn toàn không cần máy chủ, loại bỏ sự phức tạp trong quản lý cơ sở hạ tầng.
+- **ZZ** Fargate cho phép người dùng mở rộng quy mô các ứng dụng được chứa trong bộ chứa bằng cách điều chỉnh số lượng tác vụ đang chạy trong dịch vụ ECS của họ. Nó loại bỏ nhu cầu cung cấp phiên bản thủ công, khiến nó trở nên lý tưởng cho workload động đòi hỏi sự linh hoạt mà không cần can thiệp thủ công.
+- **Pay-as-You-Go:** Fargate tính phí dựa trên tài nguyên (CPU và bộ nhớ) mà tác vụ của bạn sử dụng trong quá trình thực thi. Mô hình này cho phép bạn chỉ trả tiền cho các tài nguyên điện toán cần thiết cho vùng chứa của mình, đảm bảo hiệu quả chi phí cho workload có thể thay đổi.
 
-## Amazon ECS – Data Volumes (Amazon EFS Integration)
+## IAM Vai trò cho ECS
 
-- **Mounting EFS File Systems:** Amazon ECS allows you to mount Amazon EFS file systems to ECS tasks, providing persistent storage that is shared across multiple availability zones (AZs). This integration works for both EC2 and Fargate launch types, enabling scalable, distributed file storage for containerized applications.
-- **Fargate + EFS = Serverless Storage:** Combining Fargate with EFS offers a fully serverless solution for containerized applications that require persistent storage. This allows ECS tasks to interact with a shared file system, while the serverless nature of Fargate ensures scalability and reduced operational overhead.
-- **Use Cases for EFS in ECS:** EFS is particularly useful for applications that require multi-AZ shared storage, such as content management systems, media processing workflows, and data analytics pipelines. It supports applications that require file locking and direct file system interaction.
-- **Important Note:** While Amazon EFS provides persistent storage for containerized workloads, Amazon S3 cannot be mounted as a file system on ECS tasks. S3 is an object storage service, and while it’s excellent for storing large amounts of unstructured data, it does not provide the file system capabilities required by some applications.
+- instance profile **EC2 (Chỉ loại khởi chạy EC2):** Mỗi phiên bản EC2 trong cụm ECS yêu cầu một instance profile EC2 liên kết. Cấu hình này cho phép tác nhân ECS tương tác với các dịch vụ AWS thay mặt cho phiên bản, chẳng hạn như lấy hình ảnh Docker từ Amazon ECR, đẩy nhật ký đến CloudWatch và truy xuất thông tin nhạy cảm từ các dịch vụ như Secrets Manager hoặc SSM Parameter Store.
+- **ECS Vai trò nhiệm vụ:** Mỗi nhiệm vụ ECS có thể có một vai trò IAM được gán riêng cho nó, được gọi là vai trò nhiệm vụ ECS. Vai trò này cho phép tác vụ truy cập các tài nguyên AWS như S3, DynamoDB và các dịch vụ khác cần thiết cho hoạt động của nó. Mỗi dịch vụ ECS có thể xác định các vai trò khác nhau cho các tác vụ khác nhau, cung cấp khả năng kiểm soát truy cập chi tiết.
 
-## Auto Scaling
+## Amazon ECS – Tích hợp cân bằng tải
 
-Implementing an ECS cluster with Auto Scaling groups and creating scaling policies based on resource utilization (like CPU and memory reservation metrics) will ensure that the application can dynamically scale in response to changing workloads, maintaining high throughput and performance.
+- **Bộ cân bằng tải ứng dụng (ALB):** ALB là bộ cân bằng tải được sử dụng phổ biến nhất với ECS. Nó hỗ trợ các tính năng định tuyến nâng cao như định tuyến dựa trên máy chủ, định tuyến dựa trên đường dẫn và hỗ trợ WebSocket, khiến nó trở thành lựa chọn linh hoạt cho hầu hết các workload ECS. ALB tự động phân phối lưu lượng truy cập đến trên các tác vụ trong dịch vụ ECS của bạn, cải thiện khả năng chịu lỗi và khả năng mở rộng.
+- **Network Load Balancer (NLB):** NLB được sử dụng cho các ứng dụng có thông lượng cao, độ trễ thấp yêu cầu hiệu năng ở lớp mạng. Đó là lý tưởng cho các trường hợp sử dụng yêu cầu workload hiệu suất cao, bao gồm cả những trường hợp xử lý hàng triệu yêu cầu mỗi giây. NLB có thể được ghép nối với AWS PrivateLink để truy cập an toàn các dịch vụ ECS từ bên trong VPC.
+- **Cân bằng tải cổ điển (CLB):** Mặc dù Cân bằng tải cổ điển vẫn được hỗ trợ nhưng nó không được khuyến nghị cho các trường hợp sử dụng hiện đại. CLB thiếu nhiều tính năng nâng cao do ALB và NLB cung cấp, chẳng hạn như khả năng xử lý các ứng dụng được đóng gói chạy trên Fargate.
 
-## Amazon CloudWatch Container Insights
+## Amazon ECS – Khối dữ liệu (Tích hợp Amazon EFS)
 
-- **Monitoring and Observability:** CloudWatch Container Insights is a feature of Amazon CloudWatch that provides real-time monitoring and troubleshooting capabilities for containerized applications running on ECS, EKS, and Kubernetes clusters. It collects metrics, logs, and traces from ECS tasks and clusters, providing end-to-end visibility into containerized environments.
-- **Automatic Dashboards:** Container Insights automatically generates pre-configured dashboards that display important metrics such as CPU utilization, memory usage, and task status. These dashboards can be customized to monitor other key performance indicators (KPIs) relevant to your workloads.
-- **Log Collection and Analysis:** ECS integrates with CloudWatch Logs, allowing you to capture logs from containers, ECS tasks, and ECS services. This integration simplifies log management, enabling you to view logs in a centralized location and troubleshoot issues quickly.
-- **Alarming and Notifications:** CloudWatch Container Insights supports creating custom alarms based on ECS metrics. You can set up alerts to notify you when a container is running out of memory or when a task fails, ensuring you can respond quickly to potential issues before they impact production workloads.
+- **Mounting Hệ thống tệp EFS:** Amazon ECS cho phép bạn gắn hệ thống tệp Amazon EFS vào các tác vụ ECS, cung cấp bộ lưu trữ liên tục được chia sẻ trên nhiều vùng sẵn sàng (AZ). Sự tích hợp này hoạt động cho cả hai loại khởi chạy EC2 và Fargate, cho phép lưu trữ tệp phân tán, có thể mở rộng cho các ứng dụng được đóng gói.
+- **Fargate + EFS = Lưu trữ serverless:** Kết hợp Fargate với EFS cung cấp giải pháp hoàn toàn serverless cho các ứng dụng được đóng gói yêu cầu lưu trữ liên tục. Điều này cho phép các tác vụ ECS tương tác với hệ thống tệp được chia sẻ, trong khi tính chất serverless của Fargate đảm bảo khả năng mở rộng và giảm chi phí hoạt động.
+- **Các trường hợp sử dụng cho EFS trong ECS:** EFS đặc biệt hữu ích cho các ứng dụng yêu cầu bộ lưu trữ chia sẻ nhiều AZ, chẳng hạn như hệ thống quản lý nội dung, quy trình xử lý phương tiện và quy trình phân tích dữ liệu. Nó hỗ trợ các ứng dụng yêu cầu khóa tệp và tương tác trực tiếp với hệ thống tệp.
+- **Lưu ý quan trọng:** Mặc dù Amazon EFS cung cấp bộ lưu trữ liên tục cho workload được đóng gói, Amazon S3 không thể được gắn dưới dạng hệ thống tệp trong các tác vụ ECS. S3 là một dịch vụ lưu trữ đối tượng và mặc dù nó rất tuyệt vời để lưu trữ lượng lớn dữ liệu phi cấu trúc nhưng nó không cung cấp các khả năng của hệ thống tệp mà một số ứng dụng yêu cầu.
 
-## Troubleshooting ECS Tasks and Pods
+## Tự động mở rộng (Auto Scaling)
 
-- **Diagnosing Task Failures:** When tasks or containers fail to run as expected, CloudWatch Logs and CloudWatch Metrics can provide valuable insights into the issue. You can use the logs to debug the container’s behavior, and CloudWatch Metrics can indicate if the failure is due to resource exhaustion (e.g., CPU or memory limits).
-- **Reviewing Logs:** Reviewing logs from ECS tasks and the ECS Agent is crucial in understanding why a task is failing. These logs can provide error messages, stack traces, and details about resource provisioning, which can help resolve configuration issues or application bugs.
-- **Node and Infrastructure Issues:** In cases where tasks are failing on a specific EC2 instance or node, reviewing the node’s logs and metrics can uncover issues related to infrastructure. Resource limitations such as insufficient memory, CPU, or disk space on the EC2 instance can also cause task failures. Ensuring that your EC2 instances are correctly sized for the workload is essential for maintaining stable task execution.
+Việc triển khai cụm ECS với các nhóm Auto Scaling và tạo chính sách mở rộng quy mô dựa trên việc sử dụng tài nguyên (như số liệu dự trữ CPU và bộ nhớ) sẽ đảm bảo rằng ứng dụng có thể mở rộng quy mô linh hoạt để đáp ứng với việc thay đổi workload, duy trì thông lượng và hiệu suất cao.
 
-## Integrating ECS with Other AWS Services
+## Thông tin chi tiết về vùng chứa Amazon CloudWatch
 
-- **AWS Step Functions Integration:** ECS can be integrated with AWS Step Functions to orchestrate multi-step workflows and complex application architectures. Step Functions allows you to define a state machine that can trigger ECS tasks at different stages of the workflow, helping you build end-to-end automation for batch processing, data pipelines, and microservices applications.
-- **Amazon S3 for Input and Output Data:** ECS can interact with Amazon S3 for data storage. For example, ECS tasks can read input data from S3, process it, and then write the results back to S3. This is a common pattern for data processing and analytics applications.
-- **Amazon RDS and DynamoDB for Database Access:** ECS integrates with relational databases like Amazon RDS and NoSQL databases like DynamoDB, enabling containerized applications to read from and write to databases. This is essential for stateful applications that require persistent data storage.
+- **Giám sát và khả năng quan sát:** CloudWatch Thông tin chi tiết về vùng chứa là một tính năng của Amazon CloudWatch cung cấp khả năng giám sát và khắc phục sự cố theo thời gian thực cho các ứng dụng được chứa trong vùng chứa chạy trên các cụm ECS, EKS và Kubernetes. Nó thu thập số liệu, nhật ký và dấu vết từ các tác vụ và cụm ECS, cung cấp khả năng hiển thị toàn diện trong các môi trường được chứa trong vùng chứa.
+- **Bảng thông tin tự động:** Container Insights tự động tạo các bảng thông tin được định cấu hình sẵn hiển thị các số liệu quan trọng như mức sử dụng CPU, mức sử dụng bộ nhớ và trạng thái tác vụ. Những bảng thông tin này có thể được tùy chỉnh để giám sát các chỉ số hiệu suất chính (KPI) khác có liên quan đến workload của bạn.
+- **Thu thập và phân tích nhật ký:** ECS tích hợp với CloudWatch Logs, cho phép bạn ghi lại nhật ký từ vùng chứa, tác vụ ECS và dịch vụ ECS. Việc tích hợp này giúp đơn giản hóa việc quản lý nhật ký, cho phép bạn xem nhật ký ở một vị trí tập trung và khắc phục sự cố một cách nhanh chóng.
+- **ACảnh báo và thông báo:** CloudWatch Container Insights hỗ trợ tạo cảnh báo tùy chỉnh dựa trên số liệu ECS. Bạn có thể thiết lập cảnh báo để thông báo cho bạn khi vùng chứa hết bộ nhớ hoặc khi tác vụ không thành công, đảm bảo bạn có thể phản hồi nhanh chóng với các sự cố tiềm ẩn trước khi chúng ảnh hưởng đến workload sản xuất.
+
+## Khắc phục sự cố các tác vụ và nhóm ECS
+
+- **DChẩn đoán lỗi tác vụ:** Khi tác vụ hoặc vùng chứa không chạy như mong đợi, Chỉ số CloudWatch Logs và CloudWatch có thể cung cấp thông tin chuyên sâu có giá trị về vấn đề này. Bạn có thể sử dụng nhật ký để gỡ lỗi hành vi của vùng chứa và Số liệu CloudWatch có thể cho biết liệu lỗi có phải do cạn kiệt tài nguyên hay không (ví dụ: giới hạn CPU hoặc bộ nhớ).
+- **Xem lại nhật ký:** Xem lại nhật ký từ các tác vụ ECS và Tác nhân ECS là rất quan trọng để hiểu lý do tại sao một tác vụ không thành công. Những nhật ký này có thể cung cấp thông báo lỗi, dấu vết ngăn xếp và thông tin chi tiết về việc cung cấp tài nguyên, có thể giúp giải quyết các sự cố cấu hình hoặc lỗi ứng dụng.
+- **Các vấn đề về nút và cơ sở hạ tầng:** Trong trường hợp các tác vụ không thành công trên một phiên bản hoặc nút EC2 cụ thể, việc xem xét nhật ký và số liệu của nút có thể phát hiện ra các vấn đề liên quan đến cơ sở hạ tầng. Các hạn chế về tài nguyên như không đủ bộ nhớ, CPU hoặc dung lượng ổ đĩa trên phiên bản EC2 cũng có thể gây ra lỗi tác vụ. Việc đảm bảo rằng các phiên bản EC2 của bạn có kích thước chính xác cho workload là điều cần thiết để duy trì việc thực thi tác vụ ổn định.
+
+## Tích hợp ECS với các dịch vụ AWS khác
+
+- Tích hợp **AWS Step Functions:** ECS có thể được tích hợp với AWS Step Functions để điều phối quy trình làm việc nhiều bước và kiến trúc ứng dụng phức tạp. Step Functions cho phép bạn xác định một máy trạng thái có thể kích hoạt các tác vụ ECS ở các giai đoạn khác nhau của quy trình làm việc, giúp bạn xây dựng tính năng tự động hóa từ đầu đến cuối để xử lý hàng loạt, đường dẫn dữ liệu và ứng dụng vi dịch vụ.
+- **Amazon S3 cho dữ liệu đầu vào và đầu ra:** ECS có thể tương tác với Amazon S3 để lưu trữ dữ liệu. Ví dụ: tác vụ ECS có thể đọc dữ liệu đầu vào từ S3, xử lý dữ liệu đó và sau đó ghi kết quả trở lại S3. Đây là mẫu phổ biến cho các ứng dụng xử lý và phân tích dữ liệu.
+- **Amazon RDS và DynamoDB để truy cập cơ sở dữ liệu:** ECS tích hợp với cơ sở dữ liệu quan hệ như cơ sở dữ liệu Amazon RDS và NoSQL như DynamoDB, cho phép các ứng dụng được chứa trong bộ chứa đọc và ghi vào cơ sở dữ liệu. Điều này rất cần thiết cho các ứng dụng có trạng thái yêu cầu lưu trữ dữ liệu liên tục.

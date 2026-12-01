@@ -1,152 +1,162 @@
 # Amazon Simple Queue Service (SQS)
 
-Amazon Simple Queue Service (SQS) is a fully managed message queuing service that enables you to decouple and scale microservices, distributed systems, and serverless applications. SQS offers two types of message queues. Standard queues offer maximum throughput, best-effort ordering, and at-least-once delivery. SQS FIFO queues are designed to guarantee that messages are processed exactly once, in the exact order that they are sent.
+## Note ôn thi DEA-C01
 
-## Queue Types
+- **Standard** ưu tiên scale, giao ít nhất một lần và thứ tự best effort. **FIFO** giữ thứ tự trong `MessageGroupId` và chống gửi trùng trong cửa sổ deduplication. Consumer vẫn cần idempotent vì message chưa xóa có thể xuất hiện lại.
+- **Visibility timeout** tạm ẩn message đang xử lý. Xóa sau khi ghi đích thành công; dùng DLQ và `maxReceiveCount` để cô lập lỗi lặp lại. Long polling giảm lượt nhận rỗng, còn delay queue trì hoãn lúc message xuất hiện lần đầu.
+- **Tự kiểm tra.** Worker xử lý 2 phút, cùng message xuất hiện sau 30 giây? Kiểm tra visibility timeout trước. Với Lambda, cấu hình timeout queue theo hướng dẫn event source mapping.
 
-### Standard Queue
+[Amazon SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) · [Lambda với SQS](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html)
 
-- The **standard queue** is the original offering of Amazon SQS and is designed for applications requiring high throughput.
-- **Features**:
-  - Scales automatically, supporting up to **15,000 messages per second**.
-  - Guarantees **at-least-once delivery**, meaning messages may be delivered more than once.
-  - Messages may arrive **out of order** (best-effort ordering).
-  - Maximum message size: **256 KB**.
-  - Default retention period of **4 days**, extendable up to **14 days**.
-
-### FIFO Queue
-
-- The **First-In-First-Out (FIFO) queue** is designed for applications requiring strict ordering and exactly-once message delivery.
-- **Features**:
-  - Guarantees messages are delivered in the exact order they are sent.
-  - Ensures each message is processed exactly once.
-  - Supports up to **3,000 messages per second** with batching or **300 messages per second** without batching.
-  - FIFO queues must have names ending with the `.fifo` suffix. The suffix counts towards
-the 80-character queue name limit. To determine whether a queue is FIFO, you can check
-whether the queue name ends with the suffix.
-  - **Deduplication**: Messages with the same deduplication ID sent within **5 minutes** are treated as duplicates and are not processed again.
-
-> Note: You can’t convert an existing standard queue into a FIFO queue. To make the move, you must either create a new FIFO queue for your application or delete your existing standard queue and recreate it as a FIFO queue.
-
-## Decoupling Applications
-
-SQS serves as a virtual queue between application components, allowing each component to operate independently. For example:
-
-- **File Uploads and Processing**: Files uploaded to Amazon S3 can trigger notifications sent to an SQS queue. These messages can then be processed by an AWS Lambda function, separating upload operations from downstream processing tasks.
-- **Scaling**: Decoupling applications helps distribute workloads across multiple consumers, improving fault tolerance and enabling horizontal scaling.
-
-## Message Retention and Visibility Timeout
-
-### Message Retention
-
-- Messages are stored in a queue for a default retention period of **4 days**. This can be configured up to a maximum of **14 days**.
-- Retention ensures that messages are available for processing even if a consumer application faces downtime.
-
-### Visibility Timeout
-
-- The **visibility timeout** is the period during which a message is temporarily hidden from other consumers after being received.
-- The default visibility timeout is **30 seconds**, with a configurable range between **0 seconds** and **12 hours**.
-- If the message is not deleted within the timeout period, it becomes available for processing by other consumers. This prevents message duplication and ensures reliable processing.
-
-## Polling Mechanisms
-
-### Short Polling
-
-- Immediately returns a response, even if no messages are available in the queue.
-- Best suited for applications requiring rapid responses but may result in higher costs due to empty responses.
-
-### Long Polling
-
-- Waits for messages to become available or until the polling timeout expires.
-- Reduces the number of empty responses, making it more cost-efficient for low-traffic queues.
-- Configured using the `ReceiveMessageWaitTimeSeconds` parameter, with a maximum wait time of **20 seconds**.
-- Using long polling can reduce the cost of using SQS because you can reduce the number of empty receives.
-
-## Delay Queues and Message Timers
-
-### Delay Queues
-
-- Delay queues allow the postponement of message delivery for up to **15 minutes**.
-- Useful when the consumer application needs additional time to prepare before processing messages.
-- Configured using the `DelaySeconds` setting at the queue level.
-
-### Message Timers
-
-You can use message timers to set an initial invisibility period for a message added
-to a queue. So, if you send a message with a 60-second timer, the message isn’t visible to consumers for its first 60 seconds in the queue. The default (minimum) delay for a message is 0 seconds. The maximum is 15 minutes.
-
-## Dead-Letter Queues (DLQs) and Redrive Policies
-
-- **Dead-Letter Queues** are used to isolate and handle messages that fail processing. Messages are moved to a DLQ after exceeding a configurable `MaxReceiveCount`.
-- **Benefits**:
-  - Debugging: DLQs help identify problematic messages and issues in the processing pipeline.
-  - Redrive Policy: Configured at the source queue, specifying the `MaxReceiveCount` and the DLQ to target failed messages. MaxReceiveCount refers to the number of times a message can be received from the queue before being deleted. When the limit is reached, the message will be sent to the dead letter queue. The default Maximum received is 10.
-
-> Note: You cannot use dead-letter queues to postpone the delivery of new messages to the queue for a few seconds.
 ---
 
-## Security Features
+Amazon Simple Queue Service (SQS) là dịch vụ xếp hàng tin nhắn được quản lý hoàn toàn cho phép bạn tách rời và mở rộng quy mô các dịch vụ vi mô, hệ thống phân tán và ứng dụng serverless. SQS cung cấp hai loại hàng đợi tin nhắn. Hàng đợi tiêu chuẩn cung cấp thông lượng tối đa, thứ tự giao theo best effort và giao thông điệp ít nhất một lần. Hàng đợi FIFO SQS được thiết kế để đảm bảo rằng các tin nhắn được xử lý chính xác một lần, theo đúng thứ tự chúng được gửi.
 
-### Encryption
+## Các loại hàng đợi
 
-- **In-Transit**: Messages are encrypted using HTTPS endpoints.
-- **At Rest**: Enable **Server-Side Encryption (SSE)** with AWS Key Management Service (KMS) for encrypting message bodies.
-- SSE encrypts only the message body, not metadata (e.g., message ID, timestamps, attributes).
+### Hàng đợi Standard
 
-### Access Control
+- các **hàng đợi tiêu chuẩn** là sản phẩm ban đầu của Amazon SQS và được thiết kế cho các ứng dụng yêu cầu thông lượng cao.
+- **Tính năng**:
+  - Tự động chia tỷ lệ, hỗ trợ lên tới **15.000 tin nhắn mỗi giây**.
+  - Đảm bảo **gửi ít nhất một lần**, nghĩa là tin nhắn có thể được gửi nhiều lần.
+  - Tin nhắn có thể đến **không theo thứ tự** (đặt hàng nỗ lực tối đa).
+  - Kích thước tin nhắn tối đa: **256 KB**.
+  - Khoảng thời gian lưu giữ mặc định là **4 ngày**, có thể kéo dài lên tới **14 ngày**.
 
-- Managed using **IAM policies** and **queue access policies**, allowing fine-grained control over who can interact with the queue.
-- **Private Access**: AWS customers can access Amazon Simple Queue Service (Amazon SQS) from their Amazon Virtual Private Cloud (Amazon VPC) using VPC endpoints, without using public IPs, and without needing to traverse the public internet. VPC endpoints for Amazon SQS are powered by AWS PrivateLink, a highly available, scalable technology that enables you to privately connect your VPC to supported AWS services.
+### Hàng đợi FIFO
 
-## Backlog Metrics for Auto Scaling
+- các **Hàng đợi nhập trước xuất trước (FIFO)** được thiết kế cho các ứng dụng yêu cầu đặt hàng nghiêm ngặt và gửi tin nhắn chính xác một lần.
+- **Tính năng**:
+  - Đảm bảo tin nhắn được gửi theo đúng thứ tự chúng được gửi.
+  - Đảm bảo mỗi tin nhắn được xử lý chính xác một lần.
+  - Hỗ trợ lên tới **3.000 tin nhắn mỗi giây** với tính năng phân nhóm hoặc **300 tin nhắn mỗi giây** không phân nhóm.
+  - Hàng đợi FIFO phải có tên kết thúc bằng hậu tố `.fifo`. Hậu tố được tính vào
+giới hạn tên hàng đợi 80 ký tự. Để xác định xem hàng đợi có phải là FIFO hay không, bạn có thể kiểm tra
+tên hàng đợi có kết thúc bằng hậu tố hay không.
+  - **Deduplication**: Các thư có cùng ID chống trùng lặp được gửi trong vòng **5 phút** được coi là trùng lặp và không được xử lý lại.
 
-If you use a target tracking scaling policy in an Auto Scaling Group of EC2 instances based on a custom Amazon SQS queue metric, you may use an existing CloudWatch Amazon SQS metric like `ApproximateNumberOfMessagesVisible` for target tracking but you could still face an issue so that the number of messages in the queue might not change proportionally to the size of the Auto Scaling group that processes messages from the queue. The solution is to use a backlog per instance metric with the target value being the acceptable backlog per instance to maintain. To calculate your backlog per instance, divide the ApproximateNumberOfMessages queue attribute by the number of instances in the InService state for the Auto Scaling group. Then set a target value for the Acceptable backlog per instance.
+> Lưu ý: Bạn không thể chuyển đổi hàng đợi tiêu chuẩn hiện có thành hàng đợi FIFO. Để thực hiện di chuyển, bạn phải tạo hàng đợi FIFO mới cho ứng dụng của mình hoặc xóa hàng đợi tiêu chuẩn hiện có và tạo lại hàng đợi đó dưới dạng hàng đợi FIFO.
 
-- Example:
-  - If an Auto Scaling group has 10 EC2 instances and a queue has 1,500 messages, each instance processes 150 messages.
-  - If each instance takes 0.1 seconds per message, processing 150 messages takes **15 seconds**.
-  - To reduce processing time to **10 seconds**, increase the instance count to **15**.
+## Ứng dụng tách rời
 
-## Use Cases
+SQS đóng vai trò là hàng đợi ảo giữa các thành phần ứng dụng, cho phép mỗi thành phần hoạt động độc lập. Ví dụ:
 
-1. **Decoupling Applications**: For example, asynchronously handling payment processing in e-commerce systems.
-2. **Buffering Writes to Databases**: Managing spikes in incoming data, such as in a voting system.
-3. **Scaling Workloads**: Integrating SQS with Auto Scaling and CloudWatch to dynamically scale resources based on queue size.
-4. **Prioritization**: Use separate queues for tasks with different priorities, such as pro users versus lite users in photo processing applications.
+- **Tải lên và xử lý tệp**: Các tệp được tải lên Amazon S3 có thể kích hoạt thông báo được gửi đến hàng đợi SQS. Sau đó, những thông báo này có thể được xử lý bằng chức năng AWS Lambda, tách biệt các hoạt động tải lên khỏi các tác vụ xử lý tiếp theo.
+- **Mở rộng quy mô**: Việc tách ứng dụng giúp phân phối workload trên nhiều consumer, cải thiện khả năng chịu lỗi và cho phép mở rộng quy mô theo chiều ngang.
 
-## Advanced Features
+## Thời gian chờ lưu giữ và hiển thị tin nhắn
 
-### Temporary Queues
+### Lưu giữ tin nhắn
 
-- **Temporary queues** are designed for use cases like request-response messaging patterns. They are application-managed and cost-effective.
+- Tin nhắn được lưu trữ trong hàng đợi trong khoảng thời gian lưu giữ mặc định là **4 ngày**. Điều này có thể được định cấu hình tối đa **14 ngày**.
+- Khả năng lưu giữ đảm bảo rằng các tin nhắn có sẵn để xử lý ngay cả khi ứng dụng tiêu dùng gặp phải thời gian ngừng hoạt động.
 
-### Message Batching
+### Hết thời gian hiển thị
 
-- FIFO queues support batching, which increases throughput to **3,000 messages per second**. Without batching, the throughput is limited to **300 messages per second**.
+- **thời gian chờ hiển thị** là khoảng thời gian mà tin nhắn tạm thời bị ẩn khỏi những consumer khác sau khi được nhận.
+- Thời gian chờ hiển thị mặc định là **30 giây**, với phạm vi có thể định cấu hình trong khoảng **0 giây** và **12 giờ**.
+- Nếu tin nhắn không bị xóa trong khoảng thời gian chờ, nó sẽ có sẵn để những consumer khác xử lý. Điều này ngăn chặn sự trùng lặp tin nhắn và đảm bảo xử lý đáng tin cậy.
 
-## Best Practices
+## Cơ chế polling
 
-1. **Message Deletion**: Always remember that the messages in the SQS queue will continue to exist even after the EC2 instance has processed it, until you delete that message. You have to ensure that you delete the message after processing to prevent the message from being received and processed again once the visibility timeout expires.
-2. **Queue Separation**: Use different queues for tasks with varying priorities or requirements.
-3. **Efficient Polling**: Opt for long polling to minimize costs and avoid excessive empty responses.
-4. **Security**: Implement encryption and fine-grained access controls to protect sensitive data.
+### polling ngắn
 
-## SQS vs Kinesis Data Streams
+- Trả lời ngay lập tức, ngay cả khi không có tin nhắn nào trong hàng đợi.
+- Phù hợp nhất cho các ứng dụng yêu cầu phản hồi nhanh nhưng có thể dẫn đến chi phí cao hơn do phản hồi trống.
 
-| Feature                        | Amazon SQS                                  | Amazon Kinesis Streams                     |
+### polling dài
+
+- Chờ tin nhắn có sẵn hoặc cho đến khi hết thời gian polling.
+- Giảm số lượng phản hồi trống, giúp tiết kiệm chi phí hơn cho hàng đợi có lưu lượng truy cập thấp.
+- Được định cấu hình bằng tham số `ReceiveMessageWaitTimeSeconds`, với thời gian chờ tối đa là **20 giây**.
+- Sử dụng polling dài có thể giảm chi phí sử dụng SQS vì bạn có thể giảm số lượng nhận trống.
+
+## Hàng đợi trễ và bộ hẹn giờ tin nhắn
+
+### Hàng đợi trễ
+
+- Hàng đợi trễ cho phép trì hoãn việc gửi tin nhắn lên tới **15 phút**.
+- Hữu ích khi ứng dụng tiêu dùng cần thêm thời gian để chuẩn bị trước khi xử lý tin nhắn.
+- Được định cấu hình bằng cài đặt `DelaySeconds` ở cấp độ hàng đợi.
+
+### Bộ hẹn giờ tin nhắn
+
+Bạn có thể sử dụng bộ hẹn giờ tin nhắn để đặt khoảng thời gian tàng hình ban đầu cho tin nhắn được thêm vào
+đến một hàng đợi. Vì vậy, nếu bạn gửi tin nhắn có bộ hẹn giờ 60 giây, tin nhắn sẽ không hiển thị với consumer trong 60 giây đầu tiên trong hàng đợi. Độ trễ mặc định (tối thiểu) cho một tin nhắn là 0 giây. Tối đa là 15 phút.
+
+## Chính sách về hàng đợi thư chết (DLQ) và Redrive
+
+- **DHàng đợi thư chết** được sử dụng để tách biệt và xử lý các thư không được xử lý. Tin nhắn được chuyển đến DLQ sau khi vượt quá `MaxReceiveCount` có thể định cấu hình.
+- **Lợi ích**:
+  - Gỡ lỗi: DLQ giúp xác định các thông báo và sự cố có vấn đề trong quy trình xử lý.
+  - Chính sách ổ đĩa lại: Được định cấu hình tại hàng đợi nguồn, chỉ định `MaxReceiveCount` và DLQ để nhắm mục tiêu các tin nhắn bị lỗi. MaxReceiveCount đề cập đến số lần tin nhắn có thể được nhận từ hàng đợi trước khi bị xóa. Khi đạt đến giới hạn, tin nhắn sẽ được gửi đến hàng đợi thư chết. Giá trị tối đa mặc định nhận được là 10.
+
+> Lưu ý: Bạn không thể sử dụng hàng đợi thư chết để trì hoãn việc gửi thư mới đến hàng đợi trong vài giây.
+---
+
+## Tính năng bảo mật
+
+### Mã hóa
+
+- **In-Transit**: Tin nhắn được mã hóa bằng endpoint HTTPS.
+- **At Rest**: Bật ** Mã hóa phía máy chủ (SSE)** với AWS Key Management Service (KMS) để mã hóa nội dung thư.
+- SSE chỉ mã hóa nội dung thư chứ không mã hóa siêu dữ liệu (ví dụ: ID thư, dấu thời gian, thuộc tính).
+
+### Kiểm soát truy cập
+
+- Được quản lý bằng chính sách **IAM** và ** chính sách truy cập hàng đợi**, cho phép kiểm soát chi tiết những ai có thể tương tác với hàng đợi.
+- **Private Access**: Khách hàng của AWS có thể truy cập Amazon Simple Queue Service (Amazon SQS) từ Amazon Virtual Private Cloud (Amazon VPC) của họ bằng cách sử dụng endpoint VPC mà không cần sử dụng IP công cộng và không cần truy cập Internet công cộng. endpoint VPC dành cho Amazon SQS được cung cấp bởi AWS PrivateLink, một công nghệ có tính sẵn sàng cao, có thể mở rộng cho phép bạn kết nối riêng VPC của mình với các dịch vụ AWS được hỗ trợ.
+
+## Số liệu tồn đọng cho Auto Scaling
+
+Nếu bạn sử dụng chính sách mở rộng theo dõi mục tiêu trong một Auto Scaling Nhóm của EC2 trường hợp dựa trên một tùy chỉnh Amazon SQS số liệu hàng đợi, bạn có thể sử dụng số liệu hiện có CloudWatch Amazon SQS số liệu như `ApproximateNumberOfMessagesVisible` để theo dõi mục tiêu nhưng bạn vẫn có thể gặp phải sự cố khiến số lượng thư trong hàng đợi có thể không thay đổi tỷ lệ thuận với kích thước của Auto Scaling nhóm xử lý tin nhắn từ hàng đợi. Giải pháp là sử dụng số liệu tồn đọng trên mỗi phiên bản với giá trị mục tiêu là lượng tồn đọng có thể chấp nhận được trên mỗi phiên bản để duy trì. Để tính toán lượng tồn đọng của bạn cho mỗi phiên bản, hãy chia thuộc tính hàng đợi Xấp xỉNumberOfMessages cho số phiên bản ở trạng thái Đang dịch vụ cho Auto Scaling nhóm. Sau đó, đặt giá trị mục tiêu cho số tồn đọng được chấp nhận trên mỗi phiên bản.
+
+- Ví dụ:
+  - Nếu một nhóm Auto Scaling có 10 phiên bản EC2 và một hàng đợi có 1.500 tin nhắn thì mỗi phiên bản sẽ xử lý 150 tin nhắn.
+  - Nếu mỗi phiên bản mất 0,1 giây cho mỗi tin nhắn thì việc xử lý 150 tin nhắn sẽ mất **15 giây**.
+  - Để giảm thời gian xử lý xuống **10 giây**, hãy tăng số lượng phiên bản lên **15**.
+
+## Trường hợp sử dụng
+
+1. **Ứng dụng tách rời**: Ví dụ: xử lý không đồng bộ quá trình xử lý thanh toán trong hệ thống thương mại điện tử.
+2. **Bộ đệm ghi vào cơ sở dữ liệu**: Quản lý mức tăng đột biến của dữ liệu đến, chẳng hạn như trong hệ thống bỏ phiếu.
+3. **Mở rộng workload**: Tích hợp SQS với Auto Scaling và CloudWatch để thay đổi quy mô tài nguyên một cách linh hoạt dựa trên kích thước hàng đợi.
+4. **Prioritization**: Sử dụng các hàng đợi riêng biệt cho các tác vụ có mức độ ưu tiên khác nhau, chẳng hạn như người dùng chuyên nghiệp và người dùng cơ bản trong các ứng dụng xử lý ảnh.
+
+## Tính năng nâng cao
+
+### Hàng đợi tạm thời
+
+- **Hàng đợi tạm thời** được thiết kế cho các trường hợp sử dụng như mẫu tin nhắn phản hồi yêu cầu. Chúng được quản lý bằng ứng dụng và tiết kiệm chi phí.
+
+### Tin nhắn hàng loạt
+
+- Hàng đợi FIFO hỗ trợ phân nhóm, giúp tăng thông lượng lên **3.000 tin nhắn mỗi giây**. Nếu không phân đợt, thông lượng bị giới hạn ở **300 tin nhắn mỗi giây**.
+
+## Thực tiễn tốt nhất
+
+1. **Xóa tin nhắn**: Luôn nhớ rằng các tin nhắn trong hàng đợi SQS sẽ tiếp tục tồn tại ngay cả sau khi phiên bản EC2 đã xử lý nó, cho đến khi bạn xóa tin nhắn đó. Bạn phải đảm bảo rằng bạn xóa tin nhắn sau khi xử lý để ngăn việc nhận và xử lý lại tin nhắn sau khi hết thời gian hiển thị.
+2. **Tách hàng đợi**: Sử dụng các hàng đợi khác nhau cho các nhiệm vụ có mức độ ưu tiên hoặc yêu cầu khác nhau.
+3. **Ethăm dò hiệu quả**: Chọn tham gia polling dài để giảm thiểu chi phí và tránh phản hồi trống quá mức.
+4. **Security**: Triển khai mã hóa và kiểm soát truy cập chi tiết để bảo vệ dữ liệu nhạy cảm.
+
+## So sánh SQS và Kinesis Data Streams
+
+| Tính năng                        | Amazon SQS                                  | Luồng Amazon Kinesis                     |
 |--------------------------------|---------------------------------------------|--------------------------------------------|
-| **Use Case**                   | Decouple and scale microservices, distributed systems, or serverless applications. | Real-time streaming and analytics of data. |
-| **Message Ordering**           | FIFO queues guarantee ordering; Standard queues do not. | Maintains strict order of records.         |
-| **Message Delivery**           | At-least-once (Standard), exactly-once (FIFO). | Exactly-once delivery for consumer applications. |
-| **Retention Period**           | 4 days (default), configurable up to 14 days. | 24 hours (default), configurable up to 365 days. |
-| **Max Message Size**           | 256 KB per message.                         | Up to 1 MB per record.                     |
-| **Message Processing**         | Polling-based; consumers retrieve messages. | Real-time streaming via shards.            |
-| **Concurrency**                | Horizontal scaling of consumers; handles thousands of messages per second. | Each shard supports 1 MB/s input and 2 MB/s output. |
-| **Use of Dead Letter Queues**  | Supports Dead Letter Queues for failed messages. | No direct support for DLQs; errors handled in application logic. |
-| **Latency**                    | Low latency (<10 ms for Standard).          | Millisecond latency for real-time data.    |
-| **Data Persistence**           | Limited to retention period.                | Streamed data is stored for replay within retention period. |
-| **Scalability**                | Fully managed, scales automatically.        | Requires manual shard management for scaling. |
-| **Integration with AWS Services** | Easy integration with Lambda, EC2, Auto Scaling, and S3. | Integrated with Lambda, analytics tools (e.g., Kinesis Data Analytics), and S3. |
-| **Security**                   | Supports HTTPS in transit and KMS encryption for message bodies. | Supports HTTPS in transit, KMS encryption, and fine-grained IAM policies. |
-| **Cost Model**                 | Pay per request and data transfer.          | Pay per shard-hour and data throughput.    |
-| **Common Use Cases**           | Job queues, asynchronous processing, decoupling application components. | Streaming logs, metrics, IoT data, and analytics in real-time. |
+| **Trường hợp sử dụng**                   | Tách rời và mở rộng quy mô các dịch vụ vi mô, hệ thống phân tán hoặc ứng dụng serverless. | Truyền phát và phân tích dữ liệu theo thời gian thực. |
+| **Sắp xếp tin nhắn**           | Hàng đợi FIFO đảm bảo việc đặt hàng; Hàng đợi tiêu chuẩn thì không. | Duy trì trật tự nghiêm ngặt của hồ sơ.         |
+| **Gửi tin nhắn**           | Ít nhất một lần (Tiêu chuẩn), chính xác một lần (FIFO). | giao thông điệp chính xác một lần cho các ứng dụng tiêu dùng. |
+| **Thời gian lưu giữ**           | 4 ngày (mặc định), có thể cấu hình lên tới 14 ngày. | 24 giờ (mặc định), có thể định cấu hình lên tới 365 ngày. |
+| **Kích thước tin nhắn tối đa**           | 256 KB mỗi tin nhắn.                         | Tối đa 1 MB cho mỗi bản ghi.                     |
+| **Xử lý tin nhắn**         | Dựa trên polling; consumer truy xuất tin nhắn. | Truyền phát thời gian thực qua shard.            |
+| **Đồng thời**                | Quy mô theo chiều ngang của consumer; xử lý hàng ngàn tin nhắn mỗi giây. | Mỗi shard hỗ trợ đầu vào 1 MB/s và đầu ra 2 MB/s. |
+| **Sử dụng hàng đợi thư chết**  | Hỗ trợ hàng đợi thư chết cho các tin nhắn không thành công. | Không hỗ trợ trực tiếp cho DLQ; lỗi được xử lý trong logic ứng dụng. |
+| **Độ trễ**                    | Độ trễ thấp (<10 ms đối với Tiêu chuẩn).          | Độ trễ mili giây cho dữ liệu thời gian thực.    |
+| **Tính bền bỉ của dữ liệu**           | Giới hạn trong thời gian lưu giữ.                | dữ liệu streaming được lưu trữ để phát lại trong thời gian lưu giữ. |
+| **Khả năng mở rộng**                | Được quản lý hoàn toàn, tự động chia tỷ lệ.        | Yêu cầu quản lý shard thủ công để mở rộng quy mô. |
+| **Tích hợp với các dịch vụ AWS** | Dễ dàng tích hợp với Lambda, EC2, Auto Scaling và S3. | Được tích hợp với Lambda, các công cụ phân tích (ví dụ: Kinesis Data Analytics) và S3. |
+| **Bảo mật**                   | Hỗ trợ HTTPS khi chuyển tiếp và mã hóa KMS cho nội dung thư. | Hỗ trợ HTTPS khi truyền, mã hóa KMS và các chính sách IAM chi tiết. |
+| **Mô hình chi phí**                 | Trả tiền cho mỗi yêu cầu và truyền dữ liệu.          | Trả tiền theo giờ shard và thông lượng dữ liệu.    |
+| **Các trường hợp sử dụng phổ biến**           | Hàng đợi công việc, xử lý không đồng bộ, tách các thành phần ứng dụng. | Truyền trực tuyến nhật ký, số liệu, dữ liệu IoT và phân tích trong thời gian thực. |

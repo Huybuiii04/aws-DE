@@ -1,203 +1,215 @@
 # Amazon S3
 
-S3 is an object storage service from Amazon Web Services that offers industry-leading scalability, data availability, security, and performance. This means customers of all sizes and industries can use it to store and protect any amount of data for a range of use cases, such as websites, mobile applications, backup and restore, archive, enterprise applications, IoT devices, and big data analytics.
+## Note ôn thi DEA-C01
 
-## Object Structure
+- **S3 là object storage** cho raw, curated và output của data lake. Key/prefix tổ chức dữ liệu. S3 có strong consistency cho các thao tác object và LIST sau khi ghi/xóa thành công. S3 Tables dùng table bucket quản lý bảng Iceberg.
+- **Định dạng và layout**: Parquet/ORC, nén, partition theo mẫu truy vấn và gộp small files giúp Athena/Glue giảm scan và overhead. Dùng multipart upload cho object lớn; dùng byte-range GET khi biết đoạn byte cần đọc. S3 Select là tính năng cũ đã đóng cho khách hàng mới.
+- **Vòng đời**: Standard cho truy cập thường xuyên, Intelligent-Tiering khi mẫu truy cập khó đoán, Glacier cho archive với retrieval khác nhau theo class. Lifecycle chuyển class/hết hạn; với versioning, phân biệt current, noncurrent và delete marker.
+- **Bảo vệ và sao chép**: Block Public Access, bucket policy, IAM, SSE-KMS theo yêu cầu. Object Lock cung cấp WORM trên version. Replication cần versioning hai phía và sao chép bất đồng bộ. S3 Batch Replication xử lý object hiện có theo điều kiện.
+- **Tự kiểm tra.** Muốn giữ bản ghi audit không bị xóa trong 7 năm và chuyển sang lớp lưu trữ lạnh? Dùng versioning, Object Lock retention phù hợp và Lifecycle transition. Xem yêu cầu thời gian restore để chọn class.
 
-An object consists of the following:
+[Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [S3 Select](https://docs.aws.amazon.com/AmazonS3/latest/userguide/selecting-content-from-objects.html) · [S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html)
 
-- **Key** – The name that you assign to an object. You use the object key to retrieve the object.
-- **Version ID** – Within a bucket, a key and version ID uniquely identify an object.
-- **Value** – The content that you are storing.
-- **Metadata** – A set of name-value pairs that you can store with the object. Metadata is not encrypted while stored in Amazon S3.
-- **Subresources** – Used to store object-specific information such as Access Control Information and Storage Class.
-- **Access Control Information** – Information that controls access to the object.
+---
+
+S3 là dịch vụ lưu trữ đối tượng của Amazon Web Services, cung cấp khả năng mở rộng, tính khả dụng của dữ liệu, bảo mật và hiệu suất hàng đầu trong ngành. Điều này có nghĩa là khách hàng thuộc mọi quy mô và ngành nghề có thể sử dụng nó để lưu trữ và bảo vệ bất kỳ lượng dữ liệu nào cho nhiều trường hợp sử dụng, chẳng hạn như trang web, ứng dụng di động, sao lưu và khôi phục, lưu trữ, ứng dụng doanh nghiệp, thiết bị IoT và phân tích dữ liệu lớn.
+
+## Cấu trúc đối tượng
+
+Một đối tượng bao gồm những điều sau đây:
+
+- **Key** – Tên mà bạn gán cho một đối tượng. Bạn sử dụng khóa đối tượng để lấy đối tượng.
+- **Version ID** – Trong một bucket, khóa và ID phiên bản sẽ xác định duy nhất một đối tượng.
+- **Value** – Nội dung bạn đang lưu trữ.
+- **Metadata** – Một tập hợp các cặp tên-giá trị mà bạn có thể lưu trữ cùng với đối tượng. Siêu dữ liệu không được mã hóa khi được lưu trữ trong Amazon S3.
+- **Subresources** – Được sử dụng để lưu trữ thông tin dành riêng cho đối tượng như Thông tin kiểm soát truy cập và Lớp lưu trữ.
+- **Thông tin kiểm soát truy cập** – Thông tin kiểm soát quyền truy cập vào đối tượng.
 
 ## Amazon S3 Transfer Acceleration (S3TA)
 
-Amazon S3 Transfer Acceleration (S3TA) can speed up content transfers to and from Amazon S3 by as much as 50-500 for long-distance transfer of larger objects. Customers who have either web or mobile applications with widespread users or applications hosted far away from their S3 bucket can experience long and variable upload and download speeds over the Internet. S3 Transfer Acceleration (S3TA) reduces the variability in Internet routing, congestion, and speeds that can affect transfers, and logically shortens the distance to S3 for remote applications.
+Amazon S3 Transfer Acceleration (S3TA) có thể tăng tốc độ truyền nội dung đến và từ Amazon S3 lên tới 50-500 để truyền khoảng cách xa các vật thể lớn hơn. Những khách hàng có ứng dụng web hoặc thiết bị di động có nhiều người dùng hoặc ứng dụng được lưu trữ ở xa bucket S3 của họ có thể trải nghiệm tốc độ tải lên và tải xuống lâu dài và thay đổi qua Internet. S3 Transfer Acceleration (S3TA) làm giảm sự thay đổi trong định tuyến, tắc nghẽn và tốc độ Internet có thể ảnh hưởng đến việc truyền và rút ngắn khoảng cách một cách hợp lý đến S3 cho các ứng dụng từ xa.
 
-S3TA improves transfer performance by routing traffic through Amazon CloudFront globally distributed Edge Locations and over AWS backbone networks, and by using network protocol optimizations. For applications interacting with your Amazon S3 buckets through the S3 API from outside of your bucket’s region, S3TA helps avoid the variability in Internet routing and congestion. It does this by routing your uploads and downloads over the AWS global network infrastructure, so you get the benefit of AWS network optimizations.
+S3TA cải thiện hiệu suất truyền tải bằng cách định tuyến lưu lượng truy cập thông qua Amazon CloudFront Vị trí biên được phân phối trên toàn cầu trở lên mạng đường trục của AWS và bằng cách sử dụng tối ưu hóa giao thức mạng. Đối với các ứng dụng tương tác với bucket Amazon S3 qua S3 API từ bên ngoài khu vực bucket của bạn, S3TA giúp tránh sự thay đổi trong định tuyến và tắc nghẽn Internet. Nó thực hiện điều này bằng cách định tuyến các nội dung tải lên và tải xuống của bạn qua hạ tầng mạng toàn cầu của AWS, do đó bạn có được lợi ích của các tối ưu hóa mạng của AWS.
 
-There are no S3 data transfer charges when data is transferred in from the internet. Also with S3TA, you pay only for transfers that are accelerated.
+Không có phí truyền dữ liệu S3 khi dữ liệu được truyền từ internet. Ngoài ra với S3TA, bạn chỉ phải trả tiền cho những lượt truyền dữ liệu được tăng tốc.
 
-## Notifications
+## Thông báo
 
-The Amazon S3 notification feature enables you to receive notifications when certain events happen in your bucket. To enable notifications, you must first add a notification configuration that identifies the events you want Amazon S3 to publish and the destinations where you want Amazon S3 to send the notifications (can be SNS, SQS (standard, not FIFO), Lambda).
+Tính năng thông báo Amazon S3 cho phép bạn nhận thông báo khi một số sự kiện nhất định xảy ra trong bucket của bạn. Để bật thông báo, trước tiên bạn phải thêm cấu hình thông báo xác định các sự kiện bạn muốn Amazon S3 xuất bản và các điểm đến mà bạn muốn Amazon S3 gửi thông báo (có thể là SNS, SQS (tiêu chuẩn, không phải FIFO), Lambda).
 
-Amazon S3 event notifications can be leveraged to automatically trigger **AWS Glue DataBrew jobs** when new data is uploaded to an S3 bucket. This integration enables **real-time data preparation workflows**, ensuring datasets are always up-to-date for analysis. By automatically initiating data processing tasks when new files arrive, the process can be streamlined for greater efficiency in data management and analytics.
+Thông báo sự kiện Amazon S3 có thể được tận dụng để tự động kích hoạt công việc **AWS Glue DataBrew** khi dữ liệu mới được tải lên bucket S3. Việc tích hợp này cho phép ** xử lý quy trình chuẩn bị dữ liệu theo thời gian thực**, đảm bảo các bộ dữ liệu luôn cập nhật để phân tích. Bằng cách tự động bắt đầu các tác vụ xử lý dữ liệu khi có tệp mới, quy trình này có thể được sắp xếp hợp lý để mang lại hiệu quả cao hơn trong việc quản lý và phân tích dữ liệu.
 
-## Compliance and Security
+## Tuân thủ và bảo mật
 
-- **Bucket Policies**: resource-based access control policy that you attach directly to an Amazon S3 bucket. It defines the permissions that are granted to specific actions (like `GET`, `PUT`, `DELETE`) on the objects within the bucket. These policies use JSON syntax and can grant or deny permissions to AWS IAM users, groups, or roles, as well as public access or access from specific AWS accounts.
+- **Chính sách nhóm**: chính sách kiểm soát truy cập dựa trên tài nguyên mà bạn đính kèm trực tiếp vào nhóm Amazon S3. Nó xác định các quyền được cấp cho các hành động cụ thể (như `GET`, `PUT`, `DELETE`) trên các đối tượng trong nhóm. Các chính sách này sử dụng cú pháp JSON và có thể cấp hoặc từ chối quyền cho người dùng, nhóm hoặc vai trò AWS IAM, cũng như quyền truy cập hoặc truy cập công khai từ các tài khoản AWS cụ thể.
 
-- **Access Control Lists (ACLs)**: provide a simple way to control access to objects or buckets. They allow you to specify which users or groups can perform specific actions on S3 resources. While effective for simpler use cases, **bucket policies** or **IAM policies** are usually preferred for more complex or flexible access control.
+- **Danh sách điều khiển truy cập (ACL)**: cung cấp một cách đơn giản để kiểm soát quyền truy cập vào các đối tượng hoặc nhóm. Chúng cho phép bạn chỉ định người dùng hoặc nhóm nào có thể thực hiện các hành động cụ thể trên tài nguyên S3. Mặc dù hiệu quả đối với các trường hợp sử dụng đơn giản hơn, các chính sách ** bucket** hoặc ** IAM ** thường được ưu tiên để kiểm soát truy cập phức tạp hoặc linh hoạt hơn.
 
-- **S3 Object Lock**: Amazon S3 Object Lock is an Amazon S3 feature that allows you to store objects using a write once, read many (WORM) model. You can use WORM protection for scenarios where it is imperative that data is not changed or deleted after it has been written. Whether your business has a requirement to satisfy compliance regulations in the financial or healthcare sector, or you simply want to capture a golden copy of business records for later auditing and reconciliation, Amazon S3 Object Lock is the right tool for you. Object Lock can help prevent objects from being deleted or overwritten for a fixed amount of time or indefinitely.
-- **Encryption**:
-  - **Server-Side Encryption**: Request Amazon S3 to encrypt your object before saving it on disks in its data centers and then decrypt it when you download the objects.
-    - SSE-S3 (S3-Managed Keys): S3 manages all keys and handles encryption and decryption automatically. Uses AES-256 encryption.
-    - SSE-KMS (AWS Key Management Service-Managed Keys): Uses AWS KMS to manage the encryption keys, allowing for more control and auditing. Supports key rotation and additional access controls through AWS KMS.
-    - SSE-C (Customer-Provided Keys): You provide your own encryption keys for S3 to use when encrypting and decrypting objects. S3 does not store the keys; they must be provided with each request.
-  - **Client-Side Encryption**: Client-side encryption is the act of encrypting your data locally to help ensure its security in transit and at rest. To encrypt your objects before you send them to Amazon S3, use the Amazon S3 Encryption Client. Amazon S3 receives your objects already encrypted; Amazon S3 does not play a role in encrypting or decrypting your objects.
-  - **AWS Key Management Service (AWS KMS)**: Allows you to manage your server-side encryption keys for encryption.
-- **AWS CloudTrail**: log access requests to the S3 bucket for full visibility into who is accessing the data and what actions they are taking.
+- **S3 Object Lock**: Amazon S3 Object Lock là một tính năng Amazon S3 cho phép bạn lưu trữ các đối tượng bằng mô hình ghi một lần, đọc nhiều (WORM). Bạn có thể sử dụng tính năng bảo vệ WORM cho các tình huống bắt buộc dữ liệu không được thay đổi hoặc xóa sau khi được ghi. Cho dù doanh nghiệp của bạn có yêu cầu đáp ứng các quy định tuân thủ trong lĩnh vực tài chính hoặc chăm sóc sức khỏe hay bạn chỉ muốn lưu giữ một bản sao vàng của hồ sơ kinh doanh để kiểm tra và đối chiếu sau này, Amazon S3 Object Lock là công cụ phù hợp với bạn. Khóa đối tượng có thể giúp ngăn các đối tượng bị xóa hoặc ghi đè trong một khoảng thời gian cố định hoặc vô thời hạn.
+- **Emã hóa**:
+  - **Mã hóa phía máy chủ**: Yêu cầu Amazon S3 mã hóa đối tượng của bạn trước khi lưu nó vào các đĩa trong trung tâm dữ liệu của nó và sau đó giải mã nó khi bạn tải xuống các đối tượng.
+    - SSE-S3 (Khóa được quản lý S3): S3 quản lý tất cả các khóa và tự động xử lý mã hóa và giải mã. Sử dụng mã hóa AES-256.
+    - SSE-KMS (Khóa được quản lý dịch vụ quản lý khóa AWS): Sử dụng AWS KMS để quản lý các khóa mã hóa, cho phép kiểm soát và kiểm tra nhiều hơn. Hỗ trợ xoay phím và kiểm soát truy cập bổ sung thông qua KMS AWS.
+    - SSE-C (Khóa do khách hàng cung cấp): Bạn cung cấp khóa mã hóa của riêng mình để S3 sử dụng khi mã hóa và giải mã các đối tượng. S3 không lưu trữ khóa; chúng phải được cung cấp theo từng yêu cầu.
+  - **Mã hóa phía máy khách**: Mã hóa phía máy khách là hành động mã hóa dữ liệu của bạn cục bộ để giúp đảm bảo tính bảo mật của dữ liệu trong quá trình truyền tải và khi nghỉ ngơi. Để mã hóa các đối tượng của bạn trước khi gửi chúng tới Amazon S3, hãy sử dụng Máy khách mã hóa Amazon S3. Amazon S3 nhận các đối tượng đã được mã hóa của bạn; Amazon S3 không đóng vai trò mã hóa hoặc giải mã đối tượng của bạn.
+  - **AWS Key Management Service (AWS KMS)**: Cho phép bạn quản lý các khóa mã hóa phía máy chủ để mã hóa.
+- **AWS CloudTrailZ**: ghi log các yêu cầu truy cập vào bucket S3 để biết đầy đủ ai đang truy cập dữ liệu và những hành động họ đang thực hiện.
 
-To securely access data in Amazon S3 with **AWS Glue** while maintaining strict access control and auditing, it's critical to implement a combination of:
+Để truy cập dữ liệu một cách an toàn trong Amazon S3 bằng **AWS Glue** trong khi vẫn duy trì kiểm soát và kiểm tra truy cập nghiêm ngặt, điều quan trọng là phải triển khai kết hợp:
 
-- **Server-Side Encryption (SSE)** with **AWS KMS-managed keys** for data encryption.
-- Configure the **AWS Glue service role** with the necessary permissions to use the KMS key.
+- **Mã hóa phía máy chủ (SSE)** với ** AWS Khóa do KMS quản lý** để mã hóa dữ liệu.
+- Định cấu hình vai trò dịch vụ **AWS Glue** với các quyền cần thiết để sử dụng khóa KMS.
 
-> Note: You can enforce that all objects are encrypted by adding a condition to the bucket policy that denies any PUT request that does not include the `x-amz-server-side-encryption` header.
+> Lưu ý: Bạn có thể thực thi rằng tất cả các đối tượng đều được mã hóa bằng cách thêm một điều kiện vào chính sách bucket từ chối mọi yêu cầu PUT không bao gồm tiêu đề `x-amz-server-side-encryption`.
 
-## Amazon S3 Storage Classes
+## Các lớp lưu trữ Amazon S3
 
-Amazon S3 offers a range of storage classes to meet different data storage needs, providing options to optimize cost, performance, and durability based on access frequency and retention requirements. Here are the key storage classes:
+Amazon S3 cung cấp nhiều loại lưu trữ để đáp ứng các nhu cầu lưu trữ dữ liệu khác nhau, cung cấp các tùy chọn để tối ưu hóa chi phí, hiệu suất và độ bền dựa trên tần suất truy cập và yêu cầu lưu giữ. Dưới đây là các lớp lưu trữ chính:
 
 - **S3 Standard**:
-  - **Use Case**: Frequently accessed data such as active content, mobile apps, and gaming files.
-  - **Features**: High durability (99.999999999% or 11 9’s), low latency, and high throughput.
-  - **Cost**: Higher storage cost for low-latency access and high performance.
+  - **Trường hợp sử dụng**: Dữ liệu được truy cập thường xuyên như nội dung hoạt động, ứng dụng di động và tệp trò chơi.
+  - **Tính năng**: Độ bền cao (99,999999999% hoặc 11 9), độ trễ thấp và thông lượng cao.
+  - **Chi phí**: Chi phí lưu trữ cao hơn để truy cập có độ trễ thấp và hiệu suất cao.
 
 - **S3 Intelligent-Tiering**:
-  - **Use Case**: Data with unpredictable access patterns; ideal for cases where access frequency varies over time.
-  - **Features**: designed to optimize costs by automatically moving data to the most cost-effective access tier, without performance impact or operational overhead. It works by storing objects in two access tiers: one tier that is optimized for frequent access and another lower-cost tier that is optimized for infrequent access.
-  - **Minimum Storage Duration**: 30 days.
-  - **Cost**: Small monitoring fee per object, but no additional charges for tier transitions.
+  - **Trường hợp sử dụng**: Dữ liệu có kiểu truy cập không thể đoán trước; lý tưởng cho các trường hợp tần số truy cập thay đổi theo thời gian.
+  - **Tính năng**: được thiết kế để tối ưu hóa chi phí bằng cách tự động di chuyển dữ liệu đến tầng truy cập tiết kiệm chi phí nhất mà không ảnh hưởng đến hiệu suất hoặc chi phí vận hành. Nó hoạt động bằng cách lưu trữ các đối tượng ở hai tầng truy cập: một tầng được tối ưu hóa cho truy cập thường xuyên và một tầng khác có chi phí thấp hơn được tối ưu hóa cho truy cập không thường xuyên.
+  - **Thời lượng lưu trữ tối thiểu**: 30 ngày.
+  - **Chi phí**: Phí giám sát nhỏ cho mỗi đối tượng nhưng không tính thêm phí khi chuyển đổi cấp độ.
 
-- **S3 Standard-IA (Infrequent Access)**:
-  - **Use Case**: Infrequently accessed data requiring immediate availability when needed, such as backups and disaster recovery files.
-  - **Features**: High durability and availability, but optimized for lower storage costs with a retrieval charge.
-  - **Minimum Storage Duration**: 30 days.
-  - **Cost**: Lower storage cost than S3 Standard; retrieval fees apply.
+- **S3 Standard-IA (Truy cập không thường xuyên)**:
+  - **Trường hợp sử dụng**: Dữ liệu được truy cập không thường xuyên yêu cầu tính khả dụng ngay lập tức khi cần, chẳng hạn như các bản sao lưu và tệp khắc phục thảm họa.
+  - **Tính năng**: Độ bền và tính khả dụng cao nhưng được tối ưu hóa để giảm chi phí lưu trữ kèm theo phí truy xuất.
+  - **Thời lượng lưu trữ tối thiểu**: 30 ngày.
+  - **Chi phí**: Chi phí lưu trữ thấp hơn S3 Standard; áp dụng phí truy xuất.
 
 - **S3 One Zone-IA**:
-  - **Use Case**: Data that does not require multi-AZ resilience and can be re-created if lost, such as temporary or easily reproducible datasets.
-  - **Features**: Lower-cost option than S3 Standard-IA, storing data in a single Availability Zone.
-  - **Minimum Storage Duration**: 30 days.
-  - **Cost**: 20% lower than S3 Standard-IA, with a minimum storage duration of 30 days.
+  - **Trường hợp sử dụng**: Dữ liệu không yêu cầu khả năng phục hồi đa AZ và có thể được tạo lại nếu bị mất, chẳng hạn như các tập dữ liệu tạm thời hoặc có thể tái tạo dễ dàng.
+  - **Tính năng**: Tùy chọn chi phí thấp hơn S3 Standard-IA, lưu trữ dữ liệu trong một Vùng sẵn sàng duy nhất.
+  - **Thời lượng lưu trữ tối thiểu**: 30 ngày.
+  - **Chi phí**: Thấp hơn 20% so với S3 Standard-IA, với thời gian lưu trữ tối thiểu là 30 ngày.
 
 - **S3 Glacier**:
-  - **Use Case**: Long-term archival storage where retrieval speed can be flexible, such as compliance and regulatory data.
-  - **Features**: Ultra-low storage cost with three retrieval options—**Expedited**, **Standard**, and **Bulk**—each with different retrieval times.
-  - **Minimum Storage Duration**: 90 days.
-  - **Cost**: Lowest cost for archival data with retrieval charges that vary by retrieval speed.
+  - **Trường hợp sử dụng**: Lưu trữ lưu trữ dài hạn trong đó tốc độ truy xuất có thể linh hoạt, chẳng hạn như dữ liệu tuân thủ và quy định.
+  - **Tính năng**: Chi phí lưu trữ cực thấp với ba tùy chọn truy xuất—** Expedited**, ** Standard** và ** Bulk**—mỗi tùy chọn có thời gian truy xuất khác nhau.
+  - **Thời lượng lưu trữ tối thiểu**: 90 ngày.
+  - **Chi phí**: Chi phí lưu trữ dữ liệu thấp nhất với phí truy xuất thay đổi tùy theo tốc độ truy xuất.
 
 - **S3 Glacier Deep Archive**:
-  - **Use Case**: Data that is rarely accessed, typically once or twice a year, and can afford retrieval times of 12 to 48 hours.
-  - **Features**: Lowest-cost storage class in S3, offering extremely low storage rates.
-  - **Minimum Storage Duration**: 180 days.
-  - **Cost**: Significantly cheaper than S3 Glacier, ideal for data meant to be stored for extended durations.
+  - **Trường hợp sử dụng**: Dữ liệu hiếm khi được truy cập, thường một hoặc hai lần một năm và có thể có thời gian truy xuất từ 12 đến 48 giờ.
+  - **Tính năng**: Loại lưu trữ có chi phí thấp nhất trong S3, cung cấp tốc độ lưu trữ cực thấp.
+  - **Thời lượng lưu trữ tối thiểu**: 180 ngày.
+  - **Chi phí**: Rẻ hơn đáng kể so với S3 Glacier, lý tưởng cho dữ liệu được lưu trữ trong thời gian dài.
 
-### Amazon S3 Analytics
+### Phân tích Amazon S3
 
-Amazon S3 Analytics helps you better understand your storage usage and access patterns, allowing you to make informed decisions about the most cost-effective storage solutions. The service works by analyzing your S3 data and generating recommendations based on the frequency of access and other metrics.
+Amazon S3 Analytics giúp bạn hiểu rõ hơn về cách sử dụng bộ nhớ và cách truy cập của mình, cho phép bạn đưa ra quyết định sáng suốt về các giải pháp lưu trữ hiệu quả nhất về mặt chi phí. Dịch vụ này hoạt động bằng cách phân tích dữ liệu S3 của bạn và tạo đề xuất dựa trên tần suất truy cập và các số liệu khác.
 
-S3 Analytics examines access patterns to determine whether transitioning objects from S3 Standard to S3 Standard-IA (or vice versa) would result in cost savings. It doesn't work for One Zone-IA or Glacier.
+S3 Analytics kiểm tra các mẫu truy cập để xác định xem việc chuyển đổi đối tượng từ S3 Standard sang S3 Standard-IA (hoặc ngược lại) có giúp tiết kiệm chi phí hay không. Nó không hoạt động cho One Zone-IA hoặc Glacier.
 
-## Lifecycle Management
+## Quản lý vòng đời
 
-Amazon S3’s **Lifecycle Management** feature enables automated transitioning and deletion of objects over time based on specific rules. This is especially useful for data archiving, cost optimization, and compliance with data retention policies.
+Tính năng **Lifecycle Management** của Amazon S3 cho phép tự động chuyển đổi và xóa các đối tượng theo thời gian dựa trên các quy tắc cụ thể. Điều này đặc biệt hữu ích cho việc lưu trữ dữ liệu, tối ưu hóa chi phí và tuân thủ các chính sách lưu giữ dữ liệu.
 
-- **S3 Lifecycle Configuration**: You can define rules to manage data storage costs and organize your data based on its access needs. For example:
-  - **Transition Rules**: Move objects to a lower-cost storage class after a specified number of days. For instance, transition objects to S3 Standard-IA after 30 days or to S3 Glacier after 365 days.
-  - **Expiration Rules**: Automatically delete objects after a specified time period, which can help with compliance and data hygiene.
-  - **Use Case**: Efficiently manage data across its lifecycle to reduce storage costs by moving data to the most cost-effective storage class based on access frequency and retention requirements.
+- Cấu hình vòng đời **S3**: Bạn có thể xác định các quy tắc để quản lý chi phí lưu trữ dữ liệu và sắp xếp dữ liệu của mình dựa trên nhu cầu truy cập. Ví dụ:
+  - **Quy tắc chuyển đổi**: Di chuyển các đối tượng sang lớp lưu trữ có chi phí thấp hơn sau một số ngày được chỉ định. Ví dụ: chuyển đổi đối tượng sang S3 Standard-IA sau 30 ngày hoặc sang S3 Glacier sau 365 ngày.
+  - **EQuy tắc hết hạn**: Tự động xóa các đối tượng sau một khoảng thời gian được chỉ định, điều này có thể giúp tuân thủ và vệ sinh dữ liệu.
+  - **Trường hợp sử dụng**: Quản lý dữ liệu hiệu quả trong suốt vòng đời của nó để giảm chi phí lưu trữ bằng cách di chuyển dữ liệu sang lớp lưu trữ tiết kiệm chi phí nhất dựa trên tần suất truy cập và yêu cầu lưu giữ.
 
-Amazon S3 Storage Classes can be configured at the object level and a single bucket can contain objects stored in multiple storage classes. You can upload objects directly to a class storage, or use S3 Lifecycle policies to transfer objects.
+Các lớp lưu trữ Amazon S3 có thể được cấu hình ở cấp đối tượng và một bucket duy nhất có thể chứa các đối tượng được lưu trữ trong nhiều lớp lưu trữ. Bạn có thể tải đối tượng trực tiếp lên bộ lưu trữ lớp hoặc sử dụng chính sách Vòng đời S3 để chuyển đối tượng.
 
-## S3 Features for Developers
+## Tính năng S3 dành cho nhà phát triển
 
-To host a static website on Amazon S3, you configure an Amazon S3 bucket for website hosting and then upload your website content to the bucket. When you configure a bucket as a static website, you enable static website hosting, set permissions, and add an index document. Depending on your website requirements, you can also configure other options, including redirects, web traffic logging, and custom error documents.
+Để lưu trữ một trang web tĩnh trên Amazon S3, bạn định cấu hình bucket Amazon S3 để lưu trữ trang web, sau đó tải nội dung trang web của bạn lên bucket. Khi định cấu hình bucket làm trang web tĩnh, bạn bật tính năng lưu trữ trang web tĩnh, đặt quyền và thêm tài liệu chỉ mục. Tùy thuộc vào yêu cầu trang web của bạn, bạn cũng có thể định cấu hình các tùy chọn khác, bao gồm chuyển hướng, ghi log lưu lượng truy cập web và tài liệu lỗi tùy chỉnh.
 
-When you configure your bucket as a static website, the website is available at the AWS Region-specific website endpoint of the bucket. Depending on your Region, your Amazon S3 website endpoints follow one of these two formats: s3-website dash (-) Region <http://bucket-name.s3-website-Region.amazonaws.com>, s3-website dot (.) Region <http://bucket-name.s3-website.Region.amazonaws.com> These URLs return the default index document that you configure for the website.
+Khi bạn định cấu hình bucket của mình dưới dạng trang web tĩnh, trang web này sẽ có sẵn tại endpoint trang web dành riêng cho Vùng AWS của bucket. Tùy thuộc vào Khu vực của bạn, endpoint trang web Amazon S3 của bạn tuân theo một trong hai định dạng sau: s3-website dash (-) Region <http://bucket-name.s3-website-Region.amazonaws.com>, s3-website dot (.) Region <http://bucket-name.s3-website.Region.amazonaws.com> Các URL này trả về tài liệu chỉ mục mặc định mà bạn định cấu hình cho trang web.
 
-All Amazon S3 GET, PUT, and LIST operations, as well as operations that change object tags, ACLs, or metadata, are strongly consistent. What you write is what you will read, and the results of a LIST will be an accurate reflection of what is in the bucket.
+Tất cả các thao tác GET, PUT và LIST của Amazon S3 cũng như các thao tác thay đổi thẻ đối tượng, ACL hoặc siêu dữ liệu đều nhất quán mạnh mẽ. Những gì bạn viết là những gì bạn sẽ đọc và kết quả của DANH SÁCH sẽ phản ánh chính xác những gì có trong bucket.
 
-- **S3 Access Points**: Amazon S3 Access Points, a feature of S3, simplify data access for any AWS service or customer application that stores data in S3. With S3 Access Points, customers can create unique access control policies for each access point to easily control access to shared datasets. You can also control access point usage using AWS Organizations support for AWS SCPs.
+- Điểm truy cập **S3**: Điểm truy cập Amazon S3, một tính năng của S3, đơn giản hóa việc truy cập dữ liệu cho mọi dịch vụ AWS hoặc ứng dụng khách hàng lưu trữ dữ liệu trong S3. Với Điểm truy cập S3, khách hàng có thể tạo các chính sách kiểm soát truy cập duy nhất cho từng điểm truy cập để dễ dàng kiểm soát quyền truy cập vào bộ dữ liệu được chia sẻ. Bạn cũng có thể kiểm soát việc sử dụng điểm truy cập bằng cách sử dụng sự hỗ trợ của Tổ chức AWS cho SCP AWS.
 
-- **S3 Object Lambda**: With S3 Object Lambda you can add your own code to S3 GET requests to modify and process data as it is returned to an application. For the first time, you can use custom code to modify the data returned by standard S3 GET requests to filter rows, dynamically resize images, redact confidential data, and much more. Powered by AWS Lambda functions, your code runs on infrastructure that is fully managed by AWS, eliminating the need to create and store derivative copies of your data or to run expensive proxies, all with no changes required to your applications.
+- **S3 Object Lambda**: Với S3 Object Lambda, bạn có thể thêm mã của riêng mình vào S3 NHẬN yêu cầu sửa đổi và xử lý dữ liệu khi dữ liệu được trả về ứng dụng. Lần đầu tiên, bạn có thể sử dụng mã tùy chỉnh để sửa đổi dữ liệu được trả về bởi các yêu cầu S3 GET tiêu chuẩn để lọc hàng, thay đổi kích thước hình ảnh một cách linh hoạt, sắp xếp lại dữ liệu bí mật, v.v. Được hỗ trợ bởi các chức năng AWS Lambda, mã của bạn chạy trên cơ sở hạ tầng được AWS quản lý hoàn toàn, loại bỏ nhu cầu tạo và lưu trữ các bản sao phái sinh của dữ liệu hoặc chạy proxy đắt tiền, tất cả đều không cần thay đổi đối với ứng dụng của bạn.
 
-> Tip: S3 Object Lambda enables dynamic data transformation in response to S3 GET requests, making it possible to redact PII on-the-fly for specific user groups without needing to maintain multiple data copies.
+> Mẹo: S3 Object Lambda cho phép chuyển đổi dữ liệu động để đáp ứng các yêu cầu GET của S3, giúp có thể điều chỉnh lại PII một cách nhanh chóng cho các nhóm người dùng cụ thể mà không cần duy trì nhiều bản sao dữ liệu.
 
-## Optimizing Data Access and Retrieval
+## Tối ưu hóa truy cập và truy xuất dữ liệu
 
 ### Amazon S3 Select
 
-Amazon S3 Select is a new Amazon S3 capability designed to pull out only the data you need from an object, which can dramatically improve the performance and reduce the cost of applications that need to access data in Amazon S3. You cannot use Byte Range Fetch parameter with S3 Select to traverse the Amazon S3 bucket and get the first bytes of a file.
+Amazon S3 Select là một khả năng Amazon S3 mới được thiết kế để chỉ lấy dữ liệu bạn cần từ một đối tượng, điều này có thể cải thiện đáng kể hiệu suất và giảm chi phí của các ứng dụng cần truy cập dữ liệu trong Amazon S3. Bạn không thể sử dụng tham số Tìm nạp phạm vi byte với S3 Select để duyệt qua bucket Amazon S3 và lấy byte đầu tiên của tệp.
 
-Please note that with Amazon S3 Select, you can scan a subset of an object by specifying a range of bytes to query using the ScanRange parameter. This capability lets you parallelize scanning the whole object by splitting the work into separate Amazon S3 Select requests for a series of non-overlapping scan ranges. Use the Amazon S3 Select ScanRange parameter and Start at (Byte) and End at (Byte).
+Xin lưu ý rằng với Amazon S3 Select, bạn có thể quét một tập hợp con của một đối tượng bằng cách chỉ định một phạm vi byte để truy vấn bằng tham số ScanRange. Khả năng này cho phép bạn quét song song toàn bộ đối tượng bằng cách chia công việc thành các yêu cầu Amazon S3 Select riêng biệt cho một loạt phạm vi quét không chồng chéo. Sử dụng tham số Amazon S3 Select ScanRange và Bắt đầu tại (Byte) và Kết thúc tại (Byte).
 
-### Multipart upload
+### Tải lên nhiều phần
 
-S3 Multipart upload feature with MD5 checksum validation for each part. This method allows for the breaking down of large files into smaller parts, each uploaded separately, with the integrity of each part verified via MD5 checksums. This ensures that each segment of the file is uploaded successfully and that the content matches exactly between the on-premises version and the one stored in S3. Multipart upload not only provides a robust solution for preventing file corruption during upload but also offers an efficient and cost-effective way to transfer large files by allowing parallel uploads of parts and reducing the impact of failures. This method aligns with the company's need for reliability in file uploads while maintaining minimal costs.
+S3 Tính năng tải lên nhiều phần với xác thực tổng kiểm tra MD5 cho từng phần. Phương pháp này cho phép chia các tệp lớn thành các phần nhỏ hơn, mỗi phần được tải lên riêng biệt, với tính toàn vẹn của từng phần được xác minh thông qua tổng kiểm MD5. Điều này đảm bảo rằng mỗi phân đoạn của tệp được tải lên thành công và nội dung khớp chính xác giữa phiên bản tại chỗ và phiên bản được lưu trữ trong S3. Tải lên nhiều phần không chỉ cung cấp giải pháp mạnh mẽ để ngăn chặn hỏng tệp trong quá trình tải lên mà còn cung cấp một cách hiệu quả và tiết kiệm chi phí để truyền các tệp lớn bằng cách cho phép tải lên song song các phần và giảm tác động của lỗi. Phương pháp này phù hợp với nhu cầu của công ty về độ tin cậy trong việc tải tệp lên trong khi vẫn duy trì chi phí tối thiểu.
 
-## Data Replication
+## Sao chép dữ liệu
 
-- **Batch Replication**:  This method allows you to replicate existing objects that were created before replication was enabled, as well as recover from previous replication failures. You use Batch Operations to replicate these objects in bulk, allowing you to fix any replication gaps.
-- **Cross-Region Replication (CRR)**: This feature automatically replicates data from an Amazon S3 bucket in one AWS region to another region. Note: By default, CRR only applies to new objects created after replication is enabled. Configuring replication for existing objects may require assistance from AWS Support.
-- **Live Replication**: This provides continuous, real-time replication of data between buckets. Any changes made to objects in the source bucket are automatically and immediately replicated to the destination bucket. To set up live replication for existing objects, you need to contact AWS Support for assistance.
+- **Sao chép hàng loạt**: Phương pháp này cho phép bạn sao chép các đối tượng hiện có đã được tạo trước khi bật sao chép, cũng như khôi phục từ các lỗi sao chép trước đó. Bạn sử dụng Batch Operations để sao chép hàng loạt các đối tượng này, cho phép bạn khắc phục mọi lỗ hổng trong quá trình sao chép.
+- **Sao chép liên vùng (CRR)**: Tính năng này tự động sao chép dữ liệu từ bucket Amazon S3 trong một vùng AWS sang một vùng khác. Lưu ý: Theo mặc định, CRR chỉ áp dụng cho các đối tượng mới được tạo sau khi bật tính năng sao chép. Định cấu hình sao chép cho các đối tượng hiện có có thể yêu cầu hỗ trợ từ Bộ phận hỗ trợ AWS.
+- **Live Replication**: Tính năng này cung cấp tính năng sao chép dữ liệu liên tục, theo thời gian thực giữa các bucket. Mọi thay đổi được thực hiện đối với các đối tượng trong bucket nguồn sẽ được sao chép tự động và ngay lập tức sang bucket đích. Để thiết lập bản sao trực tiếp cho các đối tượng hiện có, bạn cần liên hệ với bộ phận Hỗ trợ AWS để được hỗ trợ.
 
-> Note: Versioning must be enable for replication.
+> Lưu ý: Phiên bản phải được kích hoạt để nhân rộng.
 
-While batch replication deals with replicating existing objects and fixing past replication issues, live replication focuses on ongoing, real-time replication of new objects as they are created or modified. The main difference is that live replication operates continuously, while batch replication is a one-time fix.
+Trong khi sao chép hàng loạt xử lý việc sao chép các đối tượng hiện có và khắc phục các sự cố sao chép trong quá khứ, thì sao chép trực tiếp tập trung vào việc sao chép liên tục, theo thời gian thực các đối tượng mới khi chúng được tạo hoặc sửa đổi. Sự khác biệt chính là bản sao trực tiếp hoạt động liên tục, trong khi bản sao hàng loạt là bản sửa lỗi một lần.
 
-You cannot directly use the AWS S3 console to configure cross-Region replication for existing objects. By default, replication **only supports copying new Amazon S3 objects after it is enabled using the AWS S3 console**. If you want to enable live replication for existing objects for your bucket, you must contact AWS Support and raise a support ticket. This is required to ensure that replication is configured correctly.
+Bạn không thể trực tiếp sử dụng bảng điều khiển AWS S3 để định cấu hình sao chép giữa các vùng cho các đối tượng hiện có. Theo mặc định, sao chép **chỉ hỗ trợ sao chép các đối tượng Amazon S3 mới sau khi được bật bằng bảng điều khiển AWS S3**. Nếu bạn muốn kích hoạt tính năng sao chép trực tiếp cho các đối tượng hiện có cho vùng lưu trữ của mình, bạn phải liên hệ với bộ phận Hỗ trợ AWS và gửi phiếu hỗ trợ. Điều này là cần thiết để đảm bảo rằng bản sao được cấu hình đúng.
 
-## Cross-Origin Resource Sharing (CORS)
+## Chia sẻ tài nguyên đa nguồn gốc (CORS)
 
-CORS is needed when a web application on one domain (e.g., <www.example.com>) tries to access resources stored in an S3 bucket on another domain (e.g., storage.example.com). By setting up CORS on the S3 bucket, you allow cross-domain access to the resources, enabling your client-side web application to interact with the objects in the bucket.
+CORS là cần thiết khi ứng dụng web trên một miền (ví dụ: <www.example.com>) cố gắng truy cập các tài nguyên được lưu trữ trong bucket S3 trên một miền khác (ví dụ: storage.example.com). Bằng cách thiết lập CORS trên bucket S3, bạn cho phép truy cập nhiều miền vào tài nguyên, cho phép ứng dụng web phía máy khách của bạn tương tác với các đối tượng trong bucket.
 
-## Versioning and Delete Markers
+## Lập phiên bản và xóa điểm đánh dấu
 
-Versioning is a feature in Amazon S3 that allows you to preserve, retrieve, and restore every version of every object stored in a bucket. When versioning is enabled for a bucket, S3 keeps multiple versions of an object, even if the object is overwritten or deleted. It is applied at the bucket level.
+Lập phiên bản là một tính năng trong Amazon S3 cho phép bạn bảo toàn, truy xuất và khôi phục mọi phiên bản của mọi đối tượng được lưu trữ trong một bucket. Khi bật phiên bản cho một bucket, S3 sẽ giữ nhiều phiên bản của một đối tượng, ngay cả khi đối tượng đó bị ghi đè hoặc bị xóa. Nó được áp dụng ở cấp độ bucket.
 
-Once you enable versioning on a bucket, S3 begins to keep track of all versions of every object uploaded to that bucket. This includes new uploads, modified versions, and deletions. Each time you upload an object with the same name as an existing object in a versioned bucket, S3 creates a new version. Every object version has a unique version ID. This way you can restore an earlier version of an object, even if it was overwritten or deleted. This gives you the ability to recover from accidental deletions or overwrites.
+Sau khi bạn bật tính năng tạo phiên bản trên một bucket, S3 sẽ bắt đầu theo dõi tất cả các phiên bản của mọi đối tượng được tải lên bucket đó. Điều này bao gồm các nội dung tải lên mới, phiên bản sửa đổi và nội dung xóa. Mỗi lần bạn tải lên một đối tượng có cùng tên với một đối tượng hiện có trong bucket đã được lập phiên bản, S3 sẽ tạo một phiên bản mới. Mỗi phiên bản đối tượng có một ID phiên bản duy nhất. Bằng cách này, bạn có thể khôi phục phiên bản cũ hơn của một đối tượng, ngay cả khi nó bị ghi đè hoặc xóa. Điều này mang lại cho bạn khả năng khôi phục sau khi vô tình xóa hoặc ghi đè.
 
-When versioning is enabled on a bucket, deleting an object does not permanently remove it. Instead, S3 creates a delete marker, which is a special version that acts as a placeholder indicating the object has been deleted.
+Khi tính năng lập phiên bản được bật trên một bucket, việc xóa đối tượng sẽ không xóa đối tượng đó vĩnh viễn. Thay vào đó, S3 tạo điểm đánh dấu xóa, đây là phiên bản đặc biệt hoạt động như một trình giữ chỗ cho biết đối tượng đã bị xóa.
 
-## Extra
+## Ghi chú bổ sung
 
-### S3 Sync Command
+### Lệnh đồng bộ hóa S3
 
-The aws S3 sync command uses the CopyObject APIs to **copy objects between Amazon S3 buckets**. The sync command lists the source and target buckets to identify objects that are in the source bucket but that aren’t in the target bucket. The command also identifies objects in the source bucket that have different LastModified dates than the objects that are in the target bucket. The sync command on a versioned bucket copies only the current version of the object, previous versions aren’t copied. If the operation fails, you can run the sync command again without duplicating previously copied objects.
+Lệnh đồng bộ S3 sử dụng API CopyObject để **sao chép các đối tượng giữa bucket Amazon S3**. Lệnh đồng bộ hóa liệt kê các bucket nguồn và bucket đích để xác định các đối tượng nằm trong bucket nguồn nhưng không có trong bucket đích. Lệnh này cũng xác định các đối tượng trong bucket nguồn có ngày LastModified khác với các đối tượng trong bucket đích. Lệnh đồng bộ hóa trên bucket được lập phiên bản chỉ sao chép phiên bản hiện tại của đối tượng, các phiên bản trước đó không được sao chép. Nếu thao tác không thành công, bạn có thể chạy lại lệnh đồng bộ mà không cần sao chép các đối tượng đã sao chép trước đó.
 
-### File Transfer Optimization
+### Tối ưu hóa truyền tệp
 
-- **Range HTTP Header**: This allows you to retrieve specific byte ranges of an object to improve throughput and retry speeds. Using the Range HTTP header in a GET Object request, you can fetch a byte-range from an object, transferring only the specified portion. You can use concurrent connections to Amazon S3 to fetch different byte ranges from within the same object. This helps you achieve higher aggregate throughput versus a single whole-object request. Fetching smaller ranges of a large object also allows your application to improve retry times when requests are interrupted.
+- **Range HTTP Header**: Điều này cho phép bạn truy xuất các phạm vi byte cụ thể của một đối tượng để cải thiện thông lượng và tốc độ thử lại. Bằng cách sử dụng tiêu đề HTTP phạm vi trong yêu cầu Đối tượng GET, bạn có thể tìm nạp phạm vi byte từ một đối tượng, chỉ truyền phần được chỉ định. Bạn có thể sử dụng các kết nối đồng thời tới Amazon S3 để tìm nạp các phạm vi byte khác nhau từ trong cùng một đối tượng. Điều này giúp bạn đạt được thông lượng tổng hợp cao hơn so với yêu cầu toàn bộ đối tượng. Việc tìm nạp phạm vi nhỏ hơn của một đối tượng lớn cũng cho phép ứng dụng của bạn cải thiện thời gian thử lại khi yêu cầu bị gián đoạn.
 
-### Amazon S3 Best Practices
+### Các phương pháp hay nhất về Amazon S3
 
-- Having a staging area in Amazon S3 allows for the preprocessing of data before it moves into other stages of the pipeline. For example, AWS Glue can be used to handle transformations and schema modifications in this staging area. This approach provides a layer of abstraction and automation, handling schema changes more fluidly and ensuring that data is prepared in the correct format for downstream processing.
-- Partitioning data in Amazon S3 by common query dimensions—such as date, source, or region—can significantly improve query performance and reduce the cost of queries in Amazon Athena. Converting the data into an efficient columnar format, such as Apache Parquet, further optimizes it for querying. This approach ensures that queries are faster, more efficient, and cost-effective by minimizing the amount of data read from S3.
-- Separating sensitive data into its own S3 bucket is part of AWS best practices for security and data governance.
-- When structuring large datasets in Amazon S3, consider using open-source formats like **Apache Iceberg** or **Delta Lake**. These formats offer transactional capabilities, allowing you to apply **Change Data Capture (CDC)** updates without needing to rewrite entire files.
+- Việc có khu vực tổ chức trong Amazon S3 cho phép xử lý trước dữ liệu trước khi chuyển sang các giai đoạn khác của quy trình. Ví dụ: AWS Glue có thể được sử dụng để xử lý các phép biến đổi và sửa đổi lược đồ trong khu vực tổ chức này. Cách tiếp cận này cung cấp một lớp trừu tượng và tự động hóa, xử lý các thay đổi lược đồ trôi chảy hơn và đảm bảo rằng dữ liệu được chuẩn bị ở định dạng chính xác cho quá trình xử lý tiếp theo.
+- Phân vùng dữ liệu trong Amazon S3 theo thứ nguyên truy vấn phổ biến—chẳng hạn như ngày, nguồn hoặc khu vực—có thể cải thiện đáng kể hiệu suất truy vấn và giảm chi phí truy vấn trong Amazon Athena. Việc chuyển đổi dữ liệu sang định dạng cột hiệu quả, chẳng hạn như Apache Parquet, sẽ tối ưu hóa hơn nữa dữ liệu đó để truy vấn. Cách tiếp cận này đảm bảo rằng các truy vấn nhanh hơn, hiệu quả hơn và tiết kiệm chi phí hơn bằng cách giảm thiểu lượng dữ liệu được đọc từ S3.
+- Việc tách dữ liệu nhạy cảm vào bucket S3 của riêng nó là một phần trong các biện pháp thực hành tốt nhất của AWS để bảo mật và quản trị dữ liệu.
+- Khi cấu trúc các tập dữ liệu lớn trong Amazon S3, hãy cân nhắc sử dụng các định dạng nguồn mở như **Apache Iceberg** hoặc ** Delta Lake**. Các định dạng này cung cấp khả năng giao dịch, cho phép bạn áp dụng các bản cập nhật ** Change Data Capture (CDC)** mà không cần phải viết lại toàn bộ tệp.
 
-> Did you know? **Apache Iceberg** is a modern open table format designed for very large analytic datasets. It manages collections of files as tables, providing support for record-level insert, update, delete, and time travel queries. It integrates well with AWS Glue for schema evolution and CDC updates, making it an ideal choice for data lakes stored on S3.
+> Bạn có biết không? **Apache Iceberg** là định dạng bảng mở hiện đại được thiết kế cho các bộ dữ liệu phân tích rất lớn. Nó quản lý các bộ sưu tập tệp dưới dạng bảng, cung cấp hỗ trợ cho các truy vấn chèn, cập nhật, xóa và du hành thời gian ở cấp độ bản ghi. Nó tích hợp tốt với AWS Glue để phát triển lược đồ và cập nhật CDC, khiến nó trở thành lựa chọn lý tưởng cho các hồ dữ liệu được lưu trữ trên S3.
 
 # S3 Glacier
 
-Amazon S3 Glacier is an archival storage class designed for long-term data storage. It offers various retrieval options, each with different performance and cost trade-offs. S3 Glacier provides a variety of storage classes for retrieval depending on how quickly you need to access the data.
+Amazon S3 Glacier là lớp lưu trữ lưu trữ được thiết kế để lưu trữ dữ liệu lâu dài. Nó cung cấp nhiều tùy chọn truy xuất khác nhau, mỗi tùy chọn có hiệu suất và sự cân bằng chi phí khác nhau. S3 Glacier cung cấp nhiều lớp lưu trữ khác nhau để truy xuất tùy thuộc vào tốc độ bạn cần truy cập dữ liệu.
 
-### Retrieval Methods for S3 Glacier
+### Phương pháp truy xuất cho S3 Glacier
 
-- **Expedited Retrievals**: Ideal for urgent data access needs. Expedited retrievals offer the fastest way to access archived data in Glacier, but they incur higher costs than other retrieval methods. This is suitable when you have immediate data requirements.
+- **ETruy xuất nhanh**: Lý tưởng cho nhu cầu truy cập dữ liệu khẩn cấp. Truy xuất nhanh cung cấp cách nhanh nhất để truy cập dữ liệu được lưu trữ trong Glacier, nhưng chúng phải chịu chi phí cao hơn các phương pháp truy xuất khác. Điều này phù hợp khi bạn có yêu cầu dữ liệu ngay lập tức.
 
-- **S3 Glacier Select**: This feature allows you to run SQL queries directly on your archived data in Glacier, enabling you to retrieve only the specific records you need without the need to restore the entire dataset.
+- **S3 Glacier Select**: Tính năng này cho phép bạn chạy các truy vấn SQL trực tiếp trên dữ liệu đã lưu trữ của bạn trong Glacier, cho phép bạn chỉ truy xuất các bản ghi cụ thể mà bạn cần mà không cần khôi phục toàn bộ tập dữ liệu.
 
-### S3 Glacier Storage Classes
+### Các lớp lưu trữ S3 Glacier
 
-- **Amazon S3 Glacier Instant Retrieval**: Provides millisecond retrieval for data that is accessed infrequently, such as quarterly data access. This class has a minimum storage duration of 90 days.
+- **Amazon S3 Glacier Instant Retrieval**: Cung cấp khả năng truy xuất tính bằng mili giây đối với dữ liệu được truy cập không thường xuyên, chẳng hạn như truy cập dữ liệu hàng quý. Lớp này có thời gian lưu trữ tối thiểu là 90 ngày.
 
-- **Amazon S3 Glacier Flexible Retrieval**: Formerly known as Amazon S3 Glacier, this class supports:
-  - **Expedited** (1 to 5 minutes),
-  - **Standard** (3 to 5 hours),
-  - **Bulk** (5 to 12 hours), all at no additional retrieval cost.
+- **Amazon S3 Glacier Flexible Retrieval**: Trước đây gọi là Amazon S3 Glacier, lớp này hỗ trợ:
+  - **Expeded** (1 đến 5 phút),
+  - **Standard** (3 đến 5 giờ),
+  - **Bulk** (5 đến 12 giờ), tất cả đều không mất thêm phí truy xuất.
 
-    The minimum storage duration is 90 days.
+    Thời gian lưu trữ tối thiểu là 90 ngày.
 
-- **Amazon S3 Glacier Deep Archive**: The lowest-cost storage class for long-term storage. It supports:
-  - **Standard Retrieval** (12 hours), and
-  - **Bulk Retrieval** (48 hours).
+- **Amazon S3 Glacier Deep Archive**: Loại lưu trữ có chi phí thấp nhất để lưu trữ lâu dài. Nó hỗ trợ:
+  - **Truy xuất tiêu chuẩn** (12 giờ) và
+  - **Truy xuất hàng loạt** (48 giờ).
 
-    It has a minimum storage duration of 180 days.
+    Nó có thời gian lưu trữ tối thiểu là 180 ngày.

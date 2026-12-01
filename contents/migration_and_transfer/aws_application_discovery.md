@@ -1,91 +1,101 @@
 # AWS Application Discovery Service
 
-AWS Application Discovery Service is a powerful tool designed to streamline the planning and execution of migrations to the AWS cloud. By collecting detailed usage and configuration data from on-premises servers and databases, it provides insights that are critical for a smooth and efficient migration process.
+## Note ôn thi DEA-C01
 
-With its integration into **AWS Migration Hub**, the Application Discovery Service enhances migration tracking by offering a centralized platform where users can visualize discovered servers, group them into applications, and monitor migration progress. This centralization simplifies the process and ensures a well-orchestrated migration. For database workloads, **AWS Database Migration Service Fleet Advisor** complements this process by evaluating options thoroughly, ensuring informed and strategic decision-making.
+- **Discovery nằm trước migration**: thu inventory server, mức sử dụng tài nguyên và dependency để phân nhóm ứng dụng, ước lượng kích cỡ và lên migration waves. Agentless phù hợp thu inventory từ môi trường hỗ trợ; agent trên host cho dữ liệu chi tiết hơn.
+- **Tình trạng dịch vụ**: AWS đưa Application Discovery Service vào chế độ bảo trì. Với dự án discovery mới, AWS hướng dẫn dùng AWS Transform. Nhận diện mục đích discovery khi đọc đề/tài liệu cũ.
+- **Tự kiểm tra.** Chưa biết các server phụ thuộc nhau thế nào và chưa định ngày cutover? Thực hiện discovery và assessment trước, rồi chọn công cụ migration.
 
-## Discovery Approaches
+[Application Discovery Service](https://docs.aws.amazon.com/application-discovery/latest/userguide/what-is-appdiscovery.html) · [Tình trạng dịch vụ](https://aws.amazon.com/about-aws/whats-new/2025/10/aws-service-availability/)
 
-AWS Application Discovery Service offers two distinct methods to perform discovery and collect data about on-premises servers:
+---
 
-### 1. Agentless Discovery
+AWS Application Discovery Service là một công cụ mạnh mẽ được thiết kế để hợp lý hóa việc lập kế hoạch và thực hiện di chuyển sang đám mây AWS. Bằng cách thu thập dữ liệu cấu hình và sử dụng chi tiết từ các máy chủ và cơ sở dữ liệu tại chỗ, nó cung cấp những hiểu biết sâu sắc rất quan trọng để quá trình di chuyển suôn sẻ và hiệu quả.
 
-The **Agentless Discovery** method utilizes the **Application Discovery Service Agentless Collector** deployed in a **VMware vCenter** environment. This method eliminates the need for installing agents on individual virtual machines (VMs), simplifying the discovery process.
+Với việc tích hợp vào **AWS Migration Hub**, Application Discovery Service tăng cường theo dõi di chuyển bằng cách cung cấp một nền tảng tập trung nơi người dùng có thể trực quan hóa các máy chủ được phát hiện, nhóm chúng thành các ứng dụng và theo dõi tiến trình di chuyển. Việc tập trung hóa này giúp đơn giản hóa quy trình và đảm bảo quá trình di chuyển được tổ chức tốt. Đối với workload cơ sở dữ liệu, ** AWS Database Migration Service Fleet Advisor** bổ sung quy trình này bằng cách đánh giá các tùy chọn một cách kỹ lưỡng, đảm bảo đưa ra quyết định mang tính chiến lược và sáng suốt.
 
-- **Capabilities**:
-  - Identifies virtual machines and associated hosts within the vCenter environment.
-  - Collects **static configuration data**, such as:
-    - Server hostnames
-    - IP addresses
-    - MAC addresses
-    - Disk resource allocations
-    - Database engine versions and schemas
-  - Gathers **utilization metrics**, including average and peak values for:
+## Phương pháp tiếp cận khám phá
+
+AWS Application Discovery Service cung cấp hai phương pháp riêng biệt để thực hiện khám phá và thu thập dữ liệu về máy chủ tại chỗ:
+
+### 1. Khám phá không cần tác nhân
+
+Phương pháp **Agentless Discovery** sử dụng ** Application Discovery Service Agentless Collector** được triển khai trong môi trường ** VMware vCenter**. Phương pháp này loại bỏ nhu cầu cài đặt các tác nhân trên các máy ảo (VM) riêng lẻ, đơn giản hóa quá trình khám phá.
+
+- **Khả năng**:
+  - Xác định các máy ảo và máy chủ liên quan trong môi trường vCenter.
+  - Thu thập **dữ liệu cấu hình tĩnh**, chẳng hạn như:
+    - Tên máy chủ
+    - địa chỉ IP
+    - Địa chỉ MAC
+    - Phân bổ tài nguyên đĩa
+    - Các phiên bản và lược đồ công cụ cơ sở dữ liệu
+  - tập hợp **số liệu sử dụng**, bao gồm các giá trị trung bình và đỉnh của:
     - CPU
     - RAM
-    - Disk I/O
-  - Supports the discovery of database and analytics servers, enabling inventory collection and performance metric analysis without requiring installation on individual servers.
+    - Vào/ra đĩa
+  - Hỗ trợ khám phá cơ sở dữ liệu và máy chủ phân tích, cho phép thu thập khoảng không quảng cáo và phân tích số liệu hiệu suất mà không yêu cầu cài đặt trên từng máy chủ.
 
-This method is ideal for environments where minimal disruption and fast deployment are priorities.
+Phương pháp này lý tưởng cho các môi trường ưu tiên sự gián đoạn tối thiểu và triển khai nhanh chóng.
 
-### 2. Agent-Based Discovery
+### 2. Khám phá dựa trên tác nhân
 
-The **Agent-Based Discovery** method uses the **AWS Application Discovery Agent** installed directly on each VM or physical server. This approach provides more detailed insights compared to agentless discovery, capturing in-depth performance and system data over time.
+Phương pháp **Agent-Based Discovery** sử dụng ** AWS Application Discovery Agent** được cài đặt trực tiếp trên mỗi VM hoặc máy chủ vật lý. Cách tiếp cận này cung cấp thông tin chuyên sâu chi tiết hơn so với phương pháp khám phá không cần tác nhân, thu thập dữ liệu hệ thống và hiệu suất chuyên sâu theo thời gian.
 
-- **Capabilities**:
-  - Captures **static configuration data**.
-  - Collects **detailed performance metrics**, such as:
-    - CPU and memory utilization
-    - Disk usage
-    - Running processes
-  - Tracks **inbound and outbound network connections**, offering a comprehensive view of interdependencies and network traffic patterns.
+- **Khả năng**:
+  - Ghi lại **dữ liệu cấu hình tĩnh**.
+  - Thu thập **số liệu hiệu suất chi tiết**, chẳng hạn như:
+    - Sử dụng CPU và bộ nhớ
+    - Sử dụng đĩa
+    - Tiến trình đang chạy
+  - Theo dõi **Các kết nối mạng vào và ra **, cung cấp cái nhìn toàn diện về sự phụ thuộc lẫn nhau và các mẫu lưu lượng truy cập mạng.
 
-This method is suitable for detailed migration planning and performance optimization, especially for complex environments requiring fine-grained visibility.
+Phương pháp này phù hợp để lập kế hoạch di chuyển chi tiết và tối ưu hóa hiệu suất, đặc biệt đối với các môi trường phức tạp đòi hỏi khả năng hiển thị chi tiết.
 
-## Use Cases
+## Trường hợp sử dụng
 
-### **Agentless Discovery**
+### **AKhám phá nhẹ nhàng**
 
-- Best suited for organizations with virtual machines in a VMware vCenter environment.
-- Quickly collects system information by deploying an on-premises appliance within vCenter.
-- Provides a broad inventory of VMs, hosts, and their configurations without requiring extensive installations.
+- Phù hợp nhất cho các tổ chức có máy ảo trong môi trường VMware vCenter.
+- Nhanh chóng thu thập thông tin hệ thống bằng cách triển khai thiết bị tại chỗ trong vCenter.
+- Cung cấp một kho rộng rãi các máy ảo, máy chủ và cấu hình của chúng mà không yêu cầu cài đặt rộng rãi.
 
-### **Agent-Based Discovery**
+### **AKhám phá dựa trên tác nhân**
 
-- Ideal for environments where detailed insights into system performance, running processes, and network dependencies are required.
-- Supports **Windows** and **Linux** systems, making it versatile for diverse server environments.
+- Lý tưởng cho các môi trường cần có thông tin chi tiết về hiệu suất hệ thống, các quy trình đang chạy và sự phụ thuộc vào mạng.
+- Hỗ trợ các hệ thống **Windows** và ** Linux**, khiến nó trở nên linh hoạt cho các môi trường máy chủ đa dạng.
 
-## Key Benefits and Features
+## Những lợi ích và tính năng chính
 
-### Migration Planning
+### Lập kế hoạch di cư
 
-AWS Application Discovery Service facilitates effective migration planning by providing comprehensive insights into on-premises data centers, enabling organizations to:
+AWS Application Discovery Service tạo điều kiện lập kế hoạch di chuyển hiệu quả bằng cách cung cấp thông tin chi tiết toàn diện về trung tâm dữ liệu tại chỗ, cho phép các tổ chức:
 
-- Understand **server utilization** and dependencies.
-- Optimize migration strategies based on performance data.
+- Hiểu **việc sử dụng máy chủ** và các phần phụ thuộc.
+- Tối ưu hóa chiến lược di chuyển dựa trên dữ liệu hiệu suất.
 
-### Centralized Data Management
+### Quản lý dữ liệu tập trung
 
-Through integration with **AWS Migration Hub**, all discovery data can be viewed in one place, allowing teams to:
+Thông qua việc tích hợp với **AWS Migration Hub**, tất cả dữ liệu khám phá có thể được xem ở một nơi, cho phép các nhóm:
 
-- Visualize discovered servers and group them into applications.
-- Monitor migration progress in real-time.
+- Trực quan hóa các máy chủ được phát hiện và nhóm chúng thành các ứng dụng.
+- Theo dõi tiến trình di chuyển trong thời gian thực.
 
-### Versatility in Data Collection
+### Tính linh hoạt trong thu thập dữ liệu
 
-- **Agentless Discovery** focuses on VMware environments, offering a rapid, low-impact solution for gathering key metrics.
-- **Agent-Based Discovery** delves deeper, capturing granular details for environments requiring fine-tuned migration plans.
+- **Agentless Discovery** tập trung vào môi trường VMware, cung cấp giải pháp nhanh chóng, ít tác động để thu thập các số liệu chính.
+- **Agent-Based Discovery** đào sâu hơn, nắm bắt chi tiết chi tiết cho các môi trường yêu cầu kế hoạch di chuyển được tinh chỉnh.
 
-### Comprehensive Insights
+### Thông tin chi tiết toàn diện
 
-- Collects and analyzes historical and real-time **performance metrics**, including:
-  - CPU, memory, and disk usage for VMs.
-  - System configuration and network connection details for physical servers.
+- Thu thập và phân tích các số liệu hiệu suất **trong lịch sử và thời gian thực**, bao gồm:
+  - Mức sử dụng CPU, bộ nhớ và ổ đĩa cho máy ảo.
+  - Cấu hình hệ thống và chi tiết kết nối mạng cho máy chủ vật lý.
 
-## Integration with AWS Migration Hub
+## Tích hợp với Trung tâm di chuyển AWS
 
-By integrating with **AWS Migration Hub**, the Application Discovery Service simplifies migration management. Users gain:
+Bằng cách tích hợp với **AWS Migration Hub**, Application Discovery Service đơn giản hóa việc quản lý di chuyển. Người dùng đạt được:
 
-- A **centralized view** of all discovered assets and applications.
-- The ability to **group resources** and monitor their migration status within the console.
-- Seamless tracking of both discovery and migration activities in their home AWS region.
+- **Chế độ xem tập trung** của tất cả nội dung và ứng dụng được phát hiện.
+- Khả năng **nhóm tài nguyên** và theo dõi trạng thái di chuyển của chúng trong bảng điều khiển.
+- Theo dõi liền mạch các hoạt động khám phá và di chuyển trong khu vực AWS quê hương của họ.

@@ -1,86 +1,96 @@
 # Amazon Elastic Kubernetes Service (Amazon EKS)
 
-Amazon Elastic Kubernetes Service (EKS) is a fully managed service that simplifies the deployment, management, and scaling of Kubernetes clusters on AWS. Kubernetes is an open-source orchestration system for automating the deployment, scaling, and management of containerized applications.
+## Note ôn thi DEA-C01
 
-## Key Features
+- **Chọn EKS** khi workload dùng Kubernetes API, manifest và hệ sinh thái operator. AWS quản lý control plane. Chạy pod trên managed node group, Fargate hoặc compute được hỗ trợ.
+- **Scale và quyền**: HPA điều chỉnh số pod. Karpenter hoặc Cluster Autoscaler tăng/giảm node. Dùng EKS Pod Identity hoặc IRSA cấp IAM cho workload qua service account. EBS thường phục vụ volume theo AZ, EFS phục vụ file share NFS.
+- **Tự kiểm tra.** HPA đã tạo thêm pod nhưng pod Pending vì thiếu CPU? Kiểm tra scheduling và node capacity. Cần mở rộng node, hoặc điều chỉnh yêu cầu tài nguyên nếu đặt sai.
 
-- **Managed Kubernetes Clusters:** EKS allows you to run Kubernetes workloads with minimal operational overhead. It integrates seamlessly with Kubernetes ecosystem tools.
-- **Flexibility:** Supports both **EC2 instances** (worker nodes) and **AWS Fargate** for serverless containers.
-- **Multi-Cloud Compatibility:** Kubernetes is cloud-agnostic, making EKS suitable for organizations transitioning from on-premises Kubernetes or other cloud providers.
-- **Regional Deployment:** For high availability and disaster recovery, deploy one EKS cluster per region.
+[Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html)
 
-## EKS Components
+---
 
-### Node Management
+Amazon Elastic Kubernetes Service (EKS) là dịch vụ được quản lý hoàn toàn giúp đơn giản hóa việc triển khai, quản lý và mở rộng quy mô các cụm Kubernetes trên AWS. Kubernetes là một hệ thống điều phối nguồn mở để tự động hóa việc triển khai, mở rộng quy mô và quản lý các ứng dụng được chứa trong vùng chứa.
 
-1. **Managed Node Groups:**
-   - Nodes (EC2 instances) are automatically created and managed by EKS.
-   - Nodes are part of an Auto Scaling Group (ASG) for dynamic scalability.
-   - Supports **On-Demand** and **Spot Instances** for cost optimization.
+## Tính năng chính
 
-2. **Self-Managed Nodes:**
-   - Nodes are provisioned manually by the user and registered to the EKS cluster.
-   - Supports **Amazon EKS Optimized AMI** for quick setup.
-   - Offers flexibility but requires additional management.
+- **Cụm Kubernetes được quản lý:** EKS cho phép bạn chạy workload Kubernetes với chi phí vận hành tối thiểu. Nó tích hợp hoàn hảo với các công cụ hệ sinh thái Kubernetes.
+- **Tính linh hoạt:** Hỗ trợ cả phiên bản ** EC2** (nút công nhân) và ** AWS Fargate** cho các vùng chứa serverless.
+- **Khả năng tương thích đa đám mây:** Kubernetes không phụ thuộc vào đám mây, khiến EKS phù hợp với các tổ chức chuyển đổi từ Kubernetes tại chỗ hoặc các nhà cung cấp đám mây khác.
+- **Triển khai khu vực:** Để có tính sẵn sàng cao và khắc phục thảm họa, hãy triển khai một cụm EKS cho mỗi khu vực.
+
+## Linh kiện EKS
+
+### Quản lý nút
+
+1. **Nhóm nút được quản lý:**
+   - Các nút (phiên bản EC2) được EKS tự động tạo và quản lý.
+   - Các nút là một phần của Nhóm Auto Scaling (ASG) để có khả năng mở rộng linh hoạt.
+   - Hỗ trợ **On-Demand** và ** Spot Instances** để tối ưu hóa chi phí.
+
+2. **Các nút tự quản lý:**
+   - Các nút được người dùng cung cấp thủ công và đăng ký vào cụm EKS.
+   - Hỗ trợ **Amazon EKS AMI** được tối ưu hóa để thiết lập nhanh chóng.
+   - Cung cấp sự linh hoạt nhưng yêu cầu quản lý bổ sung.
 
 3. **AWS Fargate:**
-   - A **serverless** option for running Kubernetes workloads.
-   - Removes the need to manage nodes.
-   - Ideal for applications requiring high scalability with minimal operational complexity.
+   - Tùy chọn **serverless** để chạy workload Kubernetes.
+   - Loại bỏ sự cần thiết phải quản lý các nút.
+   - Lý tưởng cho các ứng dụng yêu cầu khả năng mở rộng cao với độ phức tạp vận hành tối thiểu.
 
-### Storage Integration
+### Tích hợp lưu trữ
 
-Amazon EKS supports multiple AWS storage solutions through the **Container Storage Interface (CSI):**
+Amazon EKS hỗ trợ nhiều giải pháp lưu trữ AWS thông qua **Container Storage Interface (CSI):**
 
-- **Amazon EBS:** Block storage for persistent volumes.
-- **Amazon EFS:** Shared file storage, compatible with Fargate.
-- **Amazon FSx for Lustre:** High-performance file systems.
-- **Amazon FSx for NetApp ONTAP:** Enterprise-grade storage capabilities.
+- **Amazon EBS:** Chặn lưu trữ cho các ổ đĩa liên tục.
+- **Amazon EFS:** Lưu trữ tệp chia sẻ, tương thích với Fargate.
+- **Amazon FSx dành cho Lustre:** Hệ thống tệp hiệu suất cao.
+- **Amazon FSx dành cho NetApp ONTAP:** Khả năng lưu trữ cấp doanh nghiệp.
 
-For optimized storage use:
+Để sử dụng lưu trữ được tối ưu hóa:
 
-- Specify the **StorageClass manifest** in the EKS cluster configuration.
-- Leverage ephemeral volumes tied to the pod lifecycle for **low-latency workloads**, such as using node RAM for temporary storage.
+- Chỉ định tệp kê khai **StorageClass** trong cấu hình cụm EKS.
+- Tận dụng khối lượng tạm thời gắn liền với vòng đời nhóm cho **workload có độ trễ thấp**, chẳng hạn như sử dụng RAM nút để lưu trữ tạm thời.
 
-## Scaling and Performance
+## Mở rộng quy mô và hiệu suất
 
-Amazon EKS provides robust scaling mechanisms to ensure optimal resource utilization and performance.
+Amazon EKS cung cấp các cơ chế mở rộng quy mô mạnh mẽ để đảm bảo hiệu suất và sử dụng tài nguyên tối ưu.
 
-### Horizontal Pod Autoscaling (HPA)
+### Tự động chia tỷ lệ nhóm ngang (HPA)
 
-Horizontal Pod Autoscaling automatically adjusts the number of pods in a deployment based on observed CPU or memory usage. For example, if an application experiences high traffic and CPU usage increases beyond a defined threshold, HPA will add more pods to handle the load. Conversely, during low traffic periods, it reduces the number of pods to conserve resources. This ensures that applications remain responsive while minimizing resource costs.
+Tính năng Tự động điều chỉnh theo chiều ngang của nhóm tự động điều chỉnh số lượng nhóm trong quá trình triển khai dựa trên mức sử dụng CPU hoặc bộ nhớ được quan sát. Ví dụ: nếu một ứng dụng gặp phải lưu lượng truy cập cao và mức sử dụng CPU tăng vượt quá ngưỡng xác định, HPA sẽ thêm nhiều nhóm hơn để xử lý tải. Ngược lại, trong thời gian lưu lượng truy cập thấp, nó sẽ giảm số lượng nhóm để bảo tồn tài nguyên. Điều này đảm bảo rằng các ứng dụng vẫn đáp ứng trong khi giảm thiểu chi phí tài nguyên.
 
->Note: A pod is the smallest deployable unit in Kubernetes. It represents a single instance of a running process in your cluster.
+>Lưu ý: Nhóm là đơn vị có thể triển khai nhỏ nhất trong Kubernetes. Nó đại diện cho một phiên bản duy nhất của một tiến trình đang chạy trong cụm của bạn.
 
-### Dynamic Workload Scaling with Carpenter
+### Mở rộng workload động với Carpenter
 
-Carpenter is a scaling tool for EKS that dynamically adjusts compute resources based on workload demands. It intelligently provisions nodes with the right size and type, such as GPU-enabled instances for AI tasks or memory-optimized instances for data-heavy workloads. As demands change, Carpenter ensures that the cluster has exactly what is needed, reducing waste while maintaining application performance.
+Carpenter là một công cụ mở rộng quy mô dành cho EKS, giúp điều chỉnh linh hoạt các tài nguyên điện toán dựa trên nhu cầu workload. Nó cung cấp các nút có kích thước và loại phù hợp một cách thông minh, chẳng hạn như các phiên bản hỗ trợ GPU cho các tác vụ AI hoặc các phiên bản được tối ưu hóa bộ nhớ cho workload nặng về dữ liệu. Khi nhu cầu thay đổi, Carpenter đảm bảo rằng cụm có chính xác những gì cần thiết, giảm lãng phí trong khi vẫn duy trì hiệu suất ứng dụng.
 
-### Cluster Auto Scaling with ASG
+### Cụm Auto Scaling với ASG
 
-EKS integrates with Auto Scaling Groups (ASGs) to manage the scaling of EC2 nodes. The cluster automatically increases or decreases the number of EC2 instances based on predefined metrics, such as CPU or memory utilization. For example, if multiple pods cannot find space on existing nodes due to resource constraints, ASG adds new instances to the cluster. Similarly, when nodes are underutilized, ASG reduces the cluster size to cut costs. This dynamic scaling maintains high availability while optimizing expenses.
+EKS tích hợp với Nhóm Auto Scaling (ASG) để quản lý việc mở rộng quy mô của các nút EC2. Cụm tự động tăng hoặc giảm số lượng phiên bản EC2 dựa trên các số liệu được xác định trước, chẳng hạn như mức sử dụng CPU hoặc bộ nhớ. Ví dụ: nếu nhiều nhóm không thể tìm thấy không gian trên các nút hiện có do hạn chế về tài nguyên, ASG sẽ thêm các phiên bản mới vào cụm. Tương tự, khi các nút không được sử dụng đúng mức, ASG sẽ giảm kích thước cụm để cắt giảm chi phí. Quy mô linh hoạt này duy trì tính sẵn sàng cao trong khi tối ưu hóa chi phí.
 
-## Security and Access Control
+## Kiểm soát an ninh và truy cập
 
-### IAM Roles for Service Accounts (IRSA)
+### Vai trò IAM dành cho tài khoản dịch vụ (IRSA)
 
-- Assign **IAM roles** directly to Kubernetes pods for secure and granular access to AWS resources like DynamoDB.
-- Recommended for secure and least-privilege access.
+- Gán trực tiếp các vai trò **IAM** cho các nhóm Kubernetes để truy cập an toàn và chi tiết vào các tài nguyên AWS như DynamoDB.
+- Được đề xuất để truy cập an toàn và có ít đặc quyền nhất.
 
-### Taints and Tolerations
+### Vết nhơ và sự dung túng
 
-EKS leverages taints and tolerations to control the placement of pods within the cluster, allowing for advanced workload scheduling and resource segregation.
+EKS tận dụng các vết bẩn và dung sai để kiểm soát vị trí của các nhóm trong cụm, cho phép lập lịch workload nâng cao và phân tách tài nguyên.
 
-- Taints on nodes: Nodes in the cluster can be assigned taints, which act as “repellents” to most pods, preventing them from being scheduled on those nodes.
-- Tolerations on pods: Only pods with matching tolerations (that can "tolerate" the taint) can be scheduled on those nodes.
+- Vết bẩn trên các nút: Các nút trong cụm có thể được chỉ định vết bẩn, hoạt động như "chất xua đuổi" đối với hầu hết các nhóm, ngăn không cho chúng được lên lịch trên các nút đó.
+- Dung sai trên nhóm: Chỉ những nhóm có dung sai phù hợp (có thể "chịu đựng" vết bẩn) mới có thể được lên lịch trên các nút đó.
 
-## Monitoring and Logging
+## Giám sát và ghi log
 
-- Use **Amazon CloudWatch Container Insights** for comprehensive monitoring of metrics and logs.
-- Automatically collects data from EKS clusters, providing real-time dashboards for troubleshooting and performance optimization.
+- Sử dụng **Amazon CloudWatch Container Insights** để giám sát toàn diện các số liệu và nhật ký.
+- Tự động thu thập dữ liệu từ các cụm EKS, cung cấp bảng thông tin thời gian thực để khắc phục sự cố và tối ưu hóa hiệu suất.
 
-## When to Choose EKS
+## Khi nào nên chọn EKS
 
-- For Kubernetes-native workloads requiring extensive control and ecosystem integration.
-- When migrating from on-premises or multi-cloud Kubernetes deployments.
-- When performance optimization with GPU-based EC2 instances or responsive scaling with HPA is critical.
+- Dành cho workload gốc Kubernetes yêu cầu kiểm soát rộng rãi và tích hợp hệ sinh thái.
+- Khi di chuyển từ triển khai Kubernetes tại chỗ hoặc nhiều đám mây.
+- Khi tối ưu hóa hiệu suất với các phiên bản EC2 dựa trên GPU hoặc thay đổi quy mô đáp ứng bằng HPA là rất quan trọng.

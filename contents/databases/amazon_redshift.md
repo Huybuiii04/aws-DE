@@ -1,286 +1,298 @@
 # Amazon Redshift
 
-Amazon Redshift is a fully managed, petabyte-scale cloud data warehouse service designed for fast and scalable storage and analysis of large datasets. It is built for performing complex queries and analytics on vast amounts of structured and semi-structured data.
+## Note ôn thi DEA-C01
 
-Amazon Redshift is a relational database management system (RDBMS) that provides the same functionality as typical RDBMS platforms, including online transaction processing (OLTP) features such as inserting and deleting data. However, Redshift is optimized for high-performance data analysis and reporting, especially for large datasets.
+- **Chọn Redshift** cho OLAP SQL/BI trên dữ liệu lớn. MPP chia xử lý giữa compute; columnar storage giảm đọc thừa. Dùng Serverless khi muốn quản lý namespace/workgroup thay cho cluster, hoặc provisioned khi cần kiểm soát capacity theo node.
+- **Đưa dữ liệu vào/ra**: dùng `COPY` cho nạp song song từ S3, staging + `MERGE` khi cần upsert, `UNLOAD` để xuất query result ra S3. Spectrum dùng external table để đọc S3. Federated Query đọc nguồn quan hệ hỗ trợ. Data sharing chia sẻ bảng Redshift trực tiếp giữa consumer/producer tương thích.
+- **Tối ưu**: distribution style ảnh hưởng skew và lượng dữ liệu di chuyển khi join. Sort key giúp bỏ qua block, encoding giảm dung lượng, `ANALYZE` cập nhật thống kê, `VACUUM` xử lý bố cục hoặc không gian tùy chế độ. Dùng `AUTO` khi chưa có căn cứ tuning thủ công.
+- **Chẩn đoán**: dùng `SYS_QUERY_HISTORY` để xem trạng thái, queue và thời gian chạy; xem query plan, skew và scan trước khi tăng compute. Workload management giúp quản lý cạnh tranh tài nguyên. Database audit logging theo dõi truy cập SQL; CloudTrail ghi API quản trị dịch vụ.
+- **Tự kiểm tra.** Join fact lớn với dimension lớn và plan báo redistributing? Kiểm tra distribution key của hai bảng, độ lệch dữ liệu và key join. Với dimension nhỏ, cân nhắc `ALL` nếu chi phí lưu bản sao phù hợp.
 
-A Redshift data warehouse consists of a cluster of computing resources called **nodes**. These nodes are grouped together into a **cluster**, and if the cluster is provisioned with two or more compute nodes, an additional **leader node** is used to coordinate the compute nodes and handle communication with external systems.
+[Amazon Redshift](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html) · [Table design](https://docs.aws.amazon.com/redshift/latest/dg/c_designing-tables-best-practices.html) · [SYS_QUERY_HISTORY](https://docs.aws.amazon.com/redshift/latest/dg/SYS_QUERY_HISTORY.html)
 
-## Node and Cluster Architecture
+---
 
-- **Leader Node**: The leader node is responsible for managing communications between client applications and the compute nodes, parsing and developing execution plans, and distributing workloads. The leader node processes queries that don’t require compute nodes, and it allocates data to the compute nodes when necessary.
+Amazon Redshift là dịch vụ kho dữ liệu đám mây quy mô petabyte, được quản lý hoàn toàn, được thiết kế để lưu trữ và phân tích nhanh chóng và có thể mở rộng các tập dữ liệu lớn. Nó được xây dựng để thực hiện các truy vấn và phân tích phức tạp trên một lượng lớn dữ liệu có cấu trúc và bán cấu trúc.
 
-- **Compute Nodes**: These nodes carry out the heavy lifting of processing data. Each compute node has its own dedicated CPU and memory, based on its node type. Compute nodes are partitioned into **slices**, which are responsible for processing a portion of the workload.
+Amazon Redshift là hệ thống quản lý cơ sở dữ liệu quan hệ (RDBMS) cung cấp chức năng tương tự như các nền tảng RDBMS thông thường, bao gồm các tính năng xử lý giao dịch trực tuyến (OLTP) như chèn và xóa dữ liệu. Tuy nhiên, Redshift được tối ưu hóa để phân tích và báo cáo dữ liệu hiệu suất cao, đặc biệt đối với các tập dữ liệu lớn.
 
-- **Slices**: Each slice is allocated a portion of a compute node's memory and disk space, allowing the parallel processing of workloads across nodes. This architecture helps speed up data loading and query execution.
+A Redshift kho dữ liệu bao gồm một cụm tài nguyên máy tính được gọi là **nút**. Các nút này được nhóm lại với nhau thành một ** cụm**và nếu cụm được cung cấp hai nút điện toán trở lên, thì một nút bổ sung ** nút lãnh đạo** được sử dụng để điều phối các nút tính toán và xử lý giao tiếp với các hệ thống bên ngoài.
 
-As workloads grow, you can scale your Redshift cluster by adding more nodes, upgrading node types, or both.
+## Kiến trúc nút và cụm
 
-## Data Distribution and Storage
+- **Leader Node**: Nút lãnh đạo chịu trách nhiệm quản lý thông tin liên lạc giữa các ứng dụng khách và các nút điện toán, phân tích cú pháp và phát triển kế hoạch thực hiện cũng như phân phối workload. Nút dẫn đầu xử lý các truy vấn không yêu cầu nút điện toán và phân bổ dữ liệu cho các nút điện toán khi cần thiết.
 
-- **Distribution Keys**: When creating tables, you can specify a **distribution key** that helps distribute data across slices and nodes. This enables parallel processing and efficient query execution.
+- **Các nút tính toán**: Các nút này thực hiện công việc xử lý dữ liệu nặng nề. Mỗi nút điện toán có CPU và bộ nhớ chuyên dụng riêng, dựa trên loại nút của nó. Các nút điện toán được phân vùng thành ** slices**, chịu trách nhiệm xử lý một phần workload.
 
-- **Storage Decoupling**: Traditionally, in data warehousing, storage and compute resources are tightly coupled. Redshift decouples these resources, leveraging **Amazon S3** for scalable, petabyte-scale storage. Frequently accessed (hot) data is stored in **SSD-based local storage** for fast access. When local storage fills up, Redshift automatically overflows data to Amazon S3 without manual intervention. This offers virtually unlimited storage capacity while maintaining performance.
+- **Slices**: Mỗi lát được phân bổ một phần bộ nhớ và dung lượng ổ đĩa của nút điện toán, cho phép xử lý song song workload trên các nút. Kiến trúc này giúp tăng tốc độ tải dữ liệu và thực hiện truy vấn.
 
-## Data Loading and Performance
+Khi workload tăng lên, bạn có thể mở rộng quy mô cụm Redshift của mình bằng cách thêm nhiều nút hơn, nâng cấp loại nút hoặc cả hai.
 
-- **Parallel Processing**: Redshift utilizes parallel processing to handle large data sets more efficiently. By dividing the data into smaller chunks and processing these chunks in parallel across compute nodes, Redshift speeds up both data loading and query performance.
+## Phân phối và lưu trữ dữ liệu
 
-- **Compression**: Data compression in Redshift reduces storage costs and increases the speed of data loading and querying. You can select from several compression encodings to best suit your data.
+- **Khóa phân phối**: Khi tạo bảng, bạn có thể chỉ định một ** khóa phân phối** giúp phân phối dữ liệu trên các lát và nút. Điều này cho phép xử lý song song và thực hiện truy vấn hiệu quả.
 
-## Federated Queries
+- **Phân tách lưu trữ**: Theo truyền thống, trong kho dữ liệu, các tài nguyên lưu trữ và điện toán được kết hợp chặt chẽ với nhau. Redshift tách riêng các tài nguyên này, tận dụng ** Amazon S3** để lưu trữ ở quy mô petabyte, có thể mở rộng. Dữ liệu thường xuyên truy cập (nóng) được lưu trữ trong bộ lưu trữ cục bộ dựa trên ** SSD** để truy cập nhanh. Khi bộ nhớ cục bộ đầy, Redshift sẽ tự động tràn dữ liệu sang Amazon S3 mà không cần can thiệp thủ công. Điều này cung cấp dung lượng lưu trữ hầu như không giới hạn trong khi vẫn duy trì hiệu suất.
 
-Amazon Redshift supports **federated queries**, allowing you to query data from external databases (e.g., PostgreSQL on Amazon RDS) directly from Redshift. This capability eliminates the need for data movement or duplication, enabling cross-database queries without leaving Redshift. This is particularly useful for running analyses across datasets stored in multiple locations.
+## Tải dữ liệu và hiệu suất
 
-Remember, Amazon Timestream is not currently supported as a source since Timestream is a specialized time-series database requiring specific query capabilities not addressed by Redshift's federated queryingfeatures.
+- **Xử lý song song**: Redshift sử dụng xử lý song song để xử lý các tập dữ liệu lớn hiệu quả hơn. Bằng cách chia dữ liệu thành các phần nhỏ hơn và xử lý các phần này song song trên các nút điện toán, Redshift tăng tốc cả hiệu suất tải dữ liệu và truy vấn.
+
+- **Compression**: Nén dữ liệu trong Redshift giúp giảm chi phí lưu trữ và tăng tốc độ tải và truy vấn dữ liệu. Bạn có thể chọn từ một số mã hóa nén để phù hợp nhất với dữ liệu của mình.
+
+## Truy vấn liên kết
+
+Amazon Redshift hỗ trợ **truy vấn liên kết**, cho phép bạn truy vấn dữ liệu từ cơ sở dữ liệu bên ngoài (ví dụ: PostgreSQL trên Amazon RDS) trực tiếp từ Redshift. Khả năng này giúp loại bỏ nhu cầu di chuyển hoặc sao chép dữ liệu, cho phép truy vấn cơ sở dữ liệu chéo mà không cần rời khỏi Redshift. Điều này đặc biệt hữu ích khi chạy phân tích trên các tập dữ liệu được lưu trữ ở nhiều vị trí.
+
+Hãy nhớ rằng, Amazon Timestream hiện không được hỗ trợ dưới dạng nguồn vì Timestream là cơ sở dữ liệu chuỗi thời gian chuyên biệt yêu cầu các khả năng truy vấn cụ thể không được giải quyết bởi các tính năng truy vấn liên kết của Redshift.
 
 ## Redshift Spectrum
 
-**Redshift Spectrum** allows you to run SQL queries directly against data stored in **Amazon S3** without having to load it into Redshift tables. This enables you to query both structured and semi-structured data (e.g., JSON, Parquet) without having to move the data, saving time and resources.
+**Redshift SpectrumZ** cho phép bạn chạy các truy vấn SQL trực tiếp đối với dữ liệu được lưu trữ trong ** Amazon S3** mà không cần phải tải nó vào các bảng Redshift. Điều này cho phép bạn truy vấn cả dữ liệu có cấu trúc và bán cấu trúc (ví dụ: JSON, Parquet) mà không cần phải di chuyển dữ liệu, tiết kiệm thời gian và tài nguyên.
 
-Redshift Spectrum leverages **massive parallel processing (MPP)**, ensuring fast query performance even on large datasets. By offloading much of the compute-intensive processing to the Spectrum layer, it reduces the burden on your Redshift cluster.
+Redshift Spectrum tận dụng **Xử lý song song lớn (MPP)**, đảm bảo hiệu suất truy vấn nhanh ngay cả trên các tập dữ liệu lớn. Bằng cách giảm tải phần lớn quá trình xử lý chuyên sâu về điện toán sang lớp Spectrum, nó sẽ giảm gánh nặng cho cụm Redshift của bạn.
 
-You can create **Redshift Spectrum tables** by registering data stored in Amazon S3 and defining the table structure in an external data catalog (e.g., AWS Glue, Amazon Athena, or your own Apache Hive metastore). Once registered, you can query and join these external tables in the same way you would query native Redshift tables. However, note that **Redshift Spectrum does not support update operations** on external tables.
+Bạn có thể tạo các bảng **Redshift Spectrum** bằng cách đăng ký dữ liệu được lưu trữ trong Amazon S3 và xác định cấu trúc bảng trong danh mục dữ liệu bên ngoài (ví dụ: AWS Glue, Amazon Athena hoặc siêu dữ liệu Apache Hive của riêng bạn). Sau khi đăng ký, bạn có thể truy vấn và nối các bảng bên ngoài này giống như cách bạn truy vấn các bảng Redshift gốc. Tuy nhiên, lưu ý rằng ** Redshift Spectrum không hỗ trợ các hoạt động cập nhật** trên các bảng bên ngoài.
 
-## Data Sharing
+## Chia sẻ dữ liệu
 
-Redshift supports **data sharing**, allowing live data to be seamlessly shared between different Redshift clusters or Redshift Serverless endpoints. This eliminates the need for data replication, reduces storage costs, and simplifies data sharing between business units or organizations.
+Hỗ trợ Redshift **chia sẻ dữ liệu**, cho phép dữ liệu trực tiếp được chia sẻ liền mạch giữa các cụm Redshift hoặc endpoint Redshift Serverless khác nhau. Điều này giúp loại bỏ nhu cầu sao chép dữ liệu, giảm chi phí lưu trữ và đơn giản hóa việc chia sẻ dữ liệu giữa các đơn vị hoặc tổ chức kinh doanh.
 
 ## Redshift Serverless
 
-**Redshift Serverless** optimizes capacity by automatically scaling compute resources up or down based on usage. It charges only for the compute resources used and incurs no charges during idle periods. This is ideal for environments with unpredictable or sporadic workloads. For instance, if your cluster operates only for a few hours every couple of weeks, Redshift Serverless provides a cost-effective solution without the overhead of managing clusters.
+**Redshift Serverless** tối ưu hóa công suất bằng cách tự động tăng hoặc giảm quy mô tài nguyên điện toán dựa trên mức sử dụng. Nó chỉ tính phí cho các tài nguyên điện toán được sử dụng và không phát sinh phí trong thời gian nhàn rỗi. Điều này lý tưởng cho các môi trường có workload không thể đoán trước hoặc lẻ tẻ. Ví dụ: nếu cụm của bạn chỉ hoạt động trong vài giờ mỗi vài tuần, Redshift Serverless sẽ cung cấp giải pháp tiết kiệm chi phí mà không cần tốn chi phí quản lý cụm.
 
-When Redshift needs to be operational every X time during the week, using Redshift Serverless is a prudent choice to minimize compute costs.
+Khi Redshift cần hoạt động X mọi lúc trong tuần, sử dụng Redshift Serverless là một lựa chọn khôn ngoan để giảm thiểu chi phí điện toán.
 
-## Performance Insights
+## Thông tin chi tiết về hiệu suất
 
-Amazon Redshift provides powerful tools to monitor and optimize query performance:
+Amazon Redshift cung cấp các công cụ mạnh mẽ để giám sát và tối ưu hóa hiệu suất truy vấn:
 
-- **Query Performance Insights**: This tool offers a comprehensive view of query performance, allowing data engineers to quickly identify long-running or problematic queries and optimize them for better performance.
+- **Thông tin chi tiết về hiệu suất truy vấn**: Công cụ này cung cấp cái nhìn toàn diện về hiệu suất truy vấn, cho phép các kỹ sư dữ liệu nhanh chóng xác định các truy vấn chạy dài hoặc có vấn đề và tối ưu hóa chúng để có hiệu suất tốt hơn.
 
-- **Amazon Redshift Advisor**: Redshift Advisor offers automated recommendations to optimize the performance of Redshift clusters, such as distribution style changes, sort key additions, and more.
+- **Amazon Redshift Advisor**: Redshift Advisor đưa ra các đề xuất tự động để tối ưu hóa hiệu suất của cụm Redshift, chẳng hạn như thay đổi kiểu phân phối, sắp xếp các bổ sung khóa, v.v.
 
-Together, **Query Performance Insights** and **Amazon Redshift Advisor** provide an effective solution for monitoring and optimizing query performance.
+Cùng với nhau, **Query Performance Insights** và ** Amazon Redshift Advisor** cung cấp một giải pháp hiệu quả để theo dõi và tối ưu hóa hiệu suất truy vấn.
 
-## System Tables and View
+## Bảng hệ thống và dạng xem
 
-Amazon Redshift has many system tables and views that contain information about how the system is functioning. You can query these system tables and views the same way that you would query any other database tables.
+Amazon Redshift có nhiều bảng hệ thống và dạng xem chứa thông tin về cách hệ thống hoạt động. Bạn có thể truy vấn các bảng và dạng xem hệ thống này giống như cách bạn truy vấn bất kỳ bảng cơ sở dữ liệu nào khác.
 
-There are several types of system tables and views:
+Có một số loại bảng và dạng xem hệ thống:
 
-- **SVV** views contain information about database objects with references to transient STV tables.
-- **SYS** views are used to monitor query and workload usage for provisioned clusters and serverless workgroups.
-- **STL** views are generated from logs that have been persisted to disk to provide a history of the system.
-- **STV** tables are virtual system tables that contain snapshots of the current system data. They are based on transient in-memory data and are not persisted to disk-based logs or regular tables.
-- **SVCS** views provide details about queries on both the main and concurrency scaling clusters.
-- **SVL** views provide details about queries on main clusters.
+- Các khung nhìn **SVV** chứa thông tin về các đối tượng cơ sở dữ liệu có tham chiếu đến các bảng STV tạm thời.
+- Chế độ xem **SYS** được dùng để giám sát việc sử dụng truy vấn và workload cho các cụm được cung cấp và nhóm làm việc serverless.
+- Chế độ xem **STL** được tạo từ nhật ký đã được lưu vào đĩa để cung cấp lịch sử của hệ thống.
+- Các bảng **STV** là các bảng hệ thống ảo chứa ảnh snapshot của dữ liệu hệ thống hiện tại. Chúng dựa trên dữ liệu tạm thời trong bộ nhớ và không được lưu vào nhật ký trên đĩa hoặc bảng thông thường.
+- Chế độ xem **SVCS** cung cấp thông tin chi tiết về các truy vấn trên cả cụm chia tỷ lệ chính và đồng thời.
+- Chế độ xem **SVL** cung cấp thông tin chi tiết về các truy vấn trên các cụm chính.
 
-Important tables to remember:
+Các bảng quan trọng cần nhớ:
 
-- **VACUUM SORT ONLY**: This option is used to optimize the physical layout of data within tables. It is particularly useful for improving query performance in cases where frequent updates and insertions have caused data to become unsorted. This command does not delete any data, ensuring that it aligns with requirements to maintain datasets while improving efficiency.
+- **VACUUM SORT ONLY**: Tùy chọn này được sử dụng để tối ưu hóa bố cục vật lý của dữ liệu trong các bảng. Nó đặc biệt hữu ích để cải thiện hiệu suất truy vấn trong trường hợp việc cập nhật và chèn thường xuyên khiến dữ liệu không được sắp xếp. Lệnh này không xóa bất kỳ dữ liệu nào, đảm bảo dữ liệu phù hợp với yêu cầu duy trì bộ dữ liệu đồng thời nâng cao hiệu quả.
 
-- **STL_ALERT_EVENT_LOG**: The `STL_ALERT_EVENT_LOG` table is tailored to identify queries where the query optimizer has detected potential performance issues, such as inefficient joins or excessive data scanning. This helps users address and resolve performance bottlenecks.
+- **STL_ALERT_EVENT_LOGZ**: Bảng `STL_ALERT_EVENT_LOG` được điều chỉnh để xác định các truy vấn trong đó trình tối ưu hóa truy vấn đã phát hiện các vấn đề tiềm ẩn về hiệu suất, chẳng hạn như các phép nối không hiệu quả hoặc quét dữ liệu quá mức. Điều này giúp người dùng giải quyết và giải quyết các tắc nghẽn về hiệu suất.
 
-- **STL_WLM_QUERY**: This table primarily records information about query execution such as CPU time, number of rows read, and disk space used for spills. While useful for performance tuning, it does not directly provide alerts or event information that would indicate problematic database operations.
+- **STL_WLM_QUERY**: Bảng này chủ yếu ghi lại thông tin về việc thực hiện truy vấn như thời gian CPU, số lượng hàng đã đọc và dung lượng ổ đĩa được sử dụng cho sự cố tràn. Mặc dù hữu ích cho việc điều chỉnh hiệu suất nhưng nó không trực tiếp cung cấp cảnh báo hoặc thông tin sự kiện cho biết các hoạt động cơ sở dữ liệu có vấn đề.
 
-- **STL_USAGE_CONTROL**: This table only logs changes in WLM configuration and when queries are paused or canceled due to WLM rules. It is helpful for understanding WLM configuration impacts.
+- **STL_USAGE_CONTROL**: Bảng này chỉ ghi lại các thay đổi trong cấu hình WLM và khi các truy vấn bị tạm dừng hoặc hủy do quy tắc WLM. Nó rất hữu ích để hiểu tác động của cấu hình WLM.
 
-- **STL_QUERY_METRICS**: This view provides detailed information about query execution, including the query text, start time, end time, and execution duration. This system view is designed specifically for monitoring and analyzing query performance, making it an invaluable resource for data engineers looking to optimize query execution times and evaluate the effectiveness of various optimization strategies.
+- **STL_QUERY_METRICS**: Chế độ xem này cung cấp thông tin chi tiết về việc thực hiện truy vấn, bao gồm văn bản truy vấn, thời gian bắt đầu, thời gian kết thúc và thời lượng thực hiện. Chế độ xem hệ thống này được thiết kế đặc biệt để theo dõi và phân tích hiệu suất truy vấn, khiến nó trở thành tài nguyên vô giá cho các kỹ sư dữ liệu đang tìm cách tối ưu hóa thời gian thực hiện truy vấn và đánh giá hiệu quả của các chiến lược tối ưu hóa khác nhau.
 
-- **STV_BLOCKLIST**: is a system table that provides information about blocks that are currently marked for deletion in the cluster. It is useful for understanding vacuum operations but not for analyzing query performance.
+- **STV_BLOCKLIST**: là bảng hệ thống cung cấp thông tin về các khối hiện được đánh dấu để xóa trong cụm. Nó rất hữu ích để hiểu các hoạt động chân không nhưng không hữu ích để phân tích hiệu suất truy vấn.
 
-- **STV_TBL_PERM**: shows snapshot data about the current state of permanent tables, including information on disk space usage. While it can help assess storage utilization, it does not offer insights into query execution times.
+- **STV_TBL_PERM**: hiển thị dữ liệu ảnh snapshot về trạng thái hiện tại của các bảng cố định, bao gồm thông tin về việc sử dụng dung lượng ổ đĩa. Mặc dù nó có thể giúp đánh giá việc sử dụng bộ nhớ nhưng nó không cung cấp thông tin chi tiết về thời gian thực hiện truy vấn.
 
-## Importing/Exporting Data
+## Nhập/Xuất dữ liệu
 
-Amazon Redshift offers powerful tools like the COPY and UNLOAD commands for efficiently managing data transfers between Redshift clusters and external storage solutions, such as Amazon S3.
+Amazon Redshift cung cấp các công cụ mạnh mẽ như lệnh COPY và UNLOAD để quản lý hiệu quả việc truyền dữ liệu giữa các cụm Redshift và các giải pháp lưu trữ bên ngoài, chẳng hạn như Amazon S3.
 
-### COPY
+### SAO CHÉP
 
-The **COPY** command facilitates the import of data into Amazon Redshift from sources including Amazon S3, Amazon EMR, DynamoDB, or remote hosts via SSH. It's optimized for loading extensive volumes of data rapidly and efficiently, making it the preferred choice for bulk data loading due to its speed and parallel processing capabilities.
-The COPY command supports various data formats, including JSON, CSV, Avro, Parquet, and ORC. To execute a COPY operation, you merely need three key parameters: a table name, a data source, and the authorization to access the data.
+Lệnh **COPY** tạo điều kiện thuận lợi cho việc nhập dữ liệu vào Amazon Redshift từ các nguồn bao gồm Amazon S3, Amazon EMR, DynamoDB hoặc máy chủ từ xa thông qua SSH. Nó được tối ưu hóa để tải khối lượng lớn dữ liệu một cách nhanh chóng và hiệu quả, khiến nó trở thành lựa chọn ưu tiên để tải dữ liệu số lượng lớn nhờ tốc độ và khả năng xử lý song song.
+Lệnh COPY hỗ trợ nhiều định dạng dữ liệu khác nhau, bao gồm JSON, CSV, Avro, Parquet và ORC. Để thực hiện thao tác SAO CHÉP, bạn chỉ cần ba tham số chính: tên bảng, nguồn dữ liệu và quyền truy cập dữ liệu.
 
-    COPY your_table
-    FROM 's3://your-bucket/data-files/'
+    SAO CHÉP bảng_của bạn
+    TỪ 's3://your-bucket/data-files/'
     IAM_ROLE 'arn:aws:iam::123456789012:role/MyRedshiftRole'
-    FORMAT AS JSON 'auto';
+    ĐỊNH DẠNG NHƯ JSON 'tự động';
 
-Authorization is necessary to access data in other AWS resources, such as Amazon S3, Amazon EMR, Amazon DynamoDB, and Amazon EC2. This can be accomplished through referring to an IAM role attached to your cluster or providing an access key ID and secret access key for an IAM user.
+Cần có ủy quyền để truy cập dữ liệu trong các tài nguyên AWS khác, chẳng hạn như Amazon S3, Amazon EMR, Amazon DynamoDB và Amazon EC2. Điều này có thể được thực hiện thông qua việc tham chiếu đến vai trò IAM được gắn vào cụm của bạn hoặc cung cấp ID khóa truy cập và khóa truy cập bí mật cho người dùng IAM.
 
-### UNLOAD
+### Dỡ bỏ
 
-The **UNLOAD** command exports query results to one or more text, JSON, or Apache Parquet files on Amazon S3, with options for Amazon S3 server-side encryption (SSE-S3), AWS Key Management Service key (SSE-KMS) encryption, or client-side encryption using a customer managed key. This is useful for archiving data, analyzing data externally, or transferring data to other databases.
+Lệnh **UNLOAD** xuất kết quả truy vấn sang một hoặc nhiều tệp văn bản, JSON hoặc Apache Parquet trên Amazon S3, với các tùy chọn mã hóa phía máy chủ Amazon S3 (SSE-S3), mã hóa khóa AWS Key Management Service (SSE-KMS) hoặc mã hóa phía máy khách bằng khóa do khách hàng quản lý. Điều này rất hữu ích để lưu trữ dữ liệu, phân tích dữ liệu từ bên ngoài hoặc truyền dữ liệu sang cơ sở dữ liệu khác.
 
-Unloading Redshift queries to your Amazon S3 data lake in Apache Parquet format is efficient for analytics, as Parquet is faster to unload and conserves more storage in Amazon S3 compared to text formats. This allows you to retain data transformations and enrichments done in Redshift into your S3 data lake in an open format and analyze through Redshift Spectrum or other AWS services like Amazon Athena, Amazon EMR, and Amazon SageMaker.
+Việc dỡ bỏ các truy vấn Redshift vào hồ dữ liệu Amazon S3 của bạn ở định dạng Apache Parquet rất hiệu quả cho việc phân tích, vì Parquet tải xuống nhanh hơn và tiết kiệm nhiều bộ nhớ hơn trong Amazon S3 so với các định dạng văn bản. Điều này cho phép bạn giữ lại các chuyển đổi và làm phong phú dữ liệu được thực hiện trong Redshift vào hồ dữ liệu S3 của bạn ở định dạng mở và phân tích thông qua Redshift Spectrum hoặc các dịch vụ AWS khác như Amazon Athena, Amazon EMR và Amazon SageMaker.
 
-To execute the UNLOAD command, SELECT privileges on the database data and permission to write to the Amazon S3 location are required.
+Để thực thi lệnh UNLOAD, cần có các đặc quyền SELECT trên dữ liệu cơ sở dữ liệu và quyền ghi vào vị trí Amazon S3.
 
-    UNLOAD ('SELECT * FROM your_table')
-    TO 's3://your-bucket/unload/'
+    UNLOAD ('CHỌN * TỪ your_table')
+    ĐẾN 's3://your-bucket/unload/'
     IAM_ROLE 'arn:aws:iam::123456789012:role/MyRedshiftRole'
-    PARALLEL OFF
-    FORMAT AS JSON;
+    TẮT SONG SONG
+    ĐỊNH DẠNG NHƯ JSON;
 
-## Amazon Redshift Integration
+## Tích hợp Amazon Redshift
 
-### **ODBC and JDBC Connections**
+### Kết nối **ODBC và JDBC**
 
-Amazon Redshift supports **ODBC** and **JDBC** connections, allowing you to connect to your Redshift cluster from many third-party SQL client tools and applications. You can set up these connections from your client computer or Amazon EC2 instance.
+Amazon Redshift hỗ trợ các kết nối **ODBC** và ** JDBC**, cho phép bạn kết nối với cụm Redshift của mình từ nhiều công cụ và ứng dụng máy khách SQL của bên thứ ba. Bạn có thể thiết lập các kết nối này từ máy khách hoặc phiên bản Amazon EC2 của mình.
 
-While **ODBC** connections are widely supported, you may prefer to use **JDBC** due to its easier configuration and better support for Java-based applications. If your client tool supports JDBC, it is generally the preferred option for connecting to Redshift.
+Mặc dù các kết nối **ODBC** được hỗ trợ rộng rãi nhưng bạn có thể thích sử dụng ** JDBC** hơn do cấu hình dễ dàng hơn và hỗ trợ tốt hơn cho các ứng dụng dựa trên Java. Nếu công cụ máy khách của bạn hỗ trợ JDBC thì đây thường là tùy chọn ưu tiên để kết nối với Redshift.
 
-### **Using the Data API**
+### **Sử dụng API dữ liệu**
 
-The **Amazon Redshift Data API** is ideal for running SQL queries on Redshift clusters without needing to manage database connections. This is especially beneficial for diverse applications, such as microservices architectures, where database connection management can be a challenge.
+**Amazon Redshift Data API** lý tưởng để chạy các truy vấn SQL trên cụm Redshift mà không cần quản lý kết nối cơ sở dữ liệu. Điều này đặc biệt có lợi cho các ứng dụng đa dạng, chẳng hạn như kiến trúc vi dịch vụ, nơi việc quản lý kết nối cơ sở dữ liệu có thể là một thách thức.
 
-The Data API executes queries asynchronously, allowing for a more scalable and efficient way to retrieve results, especially for use cases that require integration with external applications and services.
+API dữ liệu thực thi các truy vấn không đồng bộ, cho phép truy xuất kết quả theo cách hiệu quả và có thể mở rộng hơn, đặc biệt đối với các trường hợp sử dụng yêu cầu tích hợp với các ứng dụng và dịch vụ bên ngoài.
 
-## Internal Management
+## Quản lý nội bộ
 
-### **Implementing Sorted Keys**
+### **Triển khai các khóa được sắp xếp**
 
-Sorted keys in Amazon Redshift can significantly improve query performance by reducing the amount of data scanned during query execution.
+Các khóa được sắp xếp trong Amazon Redshift có thể cải thiện đáng kể hiệu suất truy vấn bằng cách giảm lượng dữ liệu được quét trong quá trình thực hiện truy vấn.
 
-When setting up sorted keys, focus on columns that are frequently used in filtering, joining, or as part of the `WHERE` clause (e.g., `date`, `product_category`). This helps Redshift organize data efficiently and can greatly speed up query performance.
+Khi thiết lập các khóa được sắp xếp, hãy tập trung vào các cột thường được sử dụng trong quá trình lọc, nối hoặc là một phần của mệnh đề `WHERE` (ví dụ: `date`, `product_category`). Điều này giúp Redshift tổ chức dữ liệu hiệu quả và có thể tăng tốc đáng kể hiệu suất truy vấn.
 
-### **Handling Locks and DDL Statements**
+### **Xử lý khóa và câu lệnh DDL**
 
-**Locking** is a protection mechanism that controls how many sessions can access a table at the same time. Locking also determines which operations can be performed in those sessions. Most relational databases use row-level locks. However, Amazon Redshift uses table-level locks. You might experience locking conflicts if you perform frequent DDL statements on user tables or DML queries.
+**Locking** là một cơ chế bảo vệ kiểm soát số lượng phiên có thể truy cập vào một bảng cùng một lúc. Khóa cũng xác định những thao tác nào có thể được thực hiện trong các phiên đó. Hầu hết các cơ sở dữ liệu quan hệ đều sử dụng khóa cấp hàng. Tuy nhiên, Amazon Redshift sử dụng khóa cấp bảng. Bạn có thể gặp phải xung đột khóa nếu bạn thực hiện thường xuyên các câu lệnh DDL trên bảng người dùng hoặc truy vấn DML.
 
-Amazon Redshift has three lock modes:
+Amazon Redshift có ba chế độ khóa:
 
-- **AccessExclusiveLock**: Acquired primarily during DDL operations, such as ALTER TABLE, DROP, or TRUNCATE. AccessExclusiveLock blocks all other locking attempts.
-- **AccessShareLock**: Acquired during UNLOAD, SELECT, UPDATE, or DELETE operations. AccessShareLock blocks only AccessExclusiveLock attempts. AccessShareLock doesn’t block other sessions that are trying to read or write on the table.
-- **ShareRowExclusiveLock**: Acquired during COPY, INSERT, UPDATE, or DELETE operations. ShareRowExclusiveLock blocks AccessExclusiveLock and other ShareRowExclusiveLock attempts but doesn’t block AccessShareLock attempts.
+- **AccessExclusiveLock**: Có được chủ yếu trong các hoạt động DDL, chẳng hạn như ALTER TABLE, DROP hoặc TRUNCATE. AccessExclusiveLock chặn tất cả các nỗ lực khóa khác.
+- **AccessShareLock**: Có được trong các hoạt động UNLOAD, SELECT, UPDATE hoặc DELETE. AccessShareLock chỉ chặn các lần thử AccessExclusiveLock. AccessShareLock không chặn các phiên khác đang cố đọc hoặc ghi trên bảng.
+- **ShareRowExclusiveLock**: Có được trong các hoạt động SAO CHÉP, CHÈN, CẬP NHẬT hoặc XÓA. ShareRowExclusiveLock chặn AccessExclusiveLock và các lần thử ShareRowExclusiveLock khác nhưng không chặn các lần thử AccessShareLock.
 
-When DDL statements like **TRUNCATE** are executed, they require an `AccessExclusiveLock` on the table. This lock can conflict with other queries that hold `AccessShareLock`, potentially causing blocking or delays.
+Khi các câu lệnh DDL như **TRUNCATE** được thực thi, chúng yêu cầu `AccessExclusiveLock` trên bàn. Khóa này có thể xung đột với các truy vấn khác chứa `AccessShareLock`, có khả năng gây chặn hoặc chậm trễ.
 
-If a **TRUNCATE** operation is hanging due to locked tables, you can identify and terminate the session (PID) that is holding the lock using the `pg_terminate_backend` function. If this does not resolve the issue, consider rebooting the cluster.
+Nếu thao tác **TRUNCATE** bị treo do bảng bị khóa, bạn có thể xác định và chấm dứt phiên (PID) đang giữ khóa bằng chức năng `pg_terminate_backend`. Nếu cách này không giải quyết được sự cố, hãy xem xét việc khởi động lại cụm.
 
-#### **Lock command**
+#### **Lệnh khóa**
 
-The Lock command restricts access to the database table. This command enables the acquisition of a table-level lock in `ACCESS EXCLUSIVE` mode. It waits, if necessary, for any conflicting locks to be released. Explicitly locking a table in this way causes other transactions or sessions to wait when attempting to read or write to the table.
+Lệnh Khóa hạn chế quyền truy cập vào bảng cơ sở dữ liệu. Lệnh này cho phép thu được khóa cấp bảng ở chế độ `ACCESS EXCLUSIVE`. Nó chờ đợi, nếu cần thiết, để giải phóng bất kỳ khóa xung đột nào. Việc khóa bảng theo cách này một cách rõ ràng sẽ khiến các giao dịch hoặc phiên khác phải chờ khi cố gắng đọc hoặc ghi vào bảng.
 
-### **Procedures**
+### **Quy trình**
 
-In Amazon Redshift, stored procedures serve as a mechanism to encapsulate logic for various operations, such as data transformation and validation, as well as business-specific logic. This encapsulation allows for a more streamlined and efficient process, particularly when dealing with multiple SQL statements. By bundling these statements into a single stored procedure, the number of round trips between the custom-built application and the database can be significantly reduced, thereby simplifying the operation and enhancing network traffic efficiency.
+Trong Amazon Redshift, các thủ tục được lưu trữ đóng vai trò như một cơ chế đóng gói logic cho các hoạt động khác nhau, chẳng hạn như chuyển đổi và xác thực dữ liệu, cũng như logic dành riêng cho doanh nghiệp. Việc đóng gói này cho phép quy trình được sắp xếp hợp lý và hiệu quả hơn, đặc biệt khi xử lý nhiều câu lệnh SQL. Bằng cách gộp các câu lệnh này vào một thủ tục lưu trữ duy nhất, số lượng chuyến đi khứ hồi giữa ứng dụng được xây dựng tùy chỉnh và cơ sở dữ liệu có thể giảm đáng kể, từ đó đơn giản hóa hoạt động và nâng cao hiệu quả lưu lượng mạng.
 
-Stored procedures are stored directly in the database, making them accessible to any user with the appropriate privileges. They offer a level of flexibility not found in user-defined functions (UDFs), as they can incorporate not only SELECT queries but also data definition language (DDL) and data manipulation language (DML). Unlike UDFs, stored procedures do not necessarily need to return a value.
+Các thủ tục lưu trữ được lưu trữ trực tiếp trong cơ sở dữ liệu, giúp bất kỳ người dùng nào có đặc quyền thích hợp đều có thể truy cập chúng. Chúng cung cấp mức độ linh hoạt không có trong các hàm do người dùng xác định (UDF), vì chúng có thể kết hợp không chỉ các truy vấn SELECT mà còn cả ngôn ngữ định nghĩa dữ liệu (DDL) và ngôn ngữ thao tác dữ liệu (DML). Không giống như UDF, các thủ tục lưu sẵn không nhất thiết phải trả về một giá trị.
 
-### **Query Editor**
+### **Trình soạn thảo truy vấn**
 
-The query editor v2 in Amazon Redshift can execute SQL commands directly within the Redshift console, including commands to refresh materialized views. These commands can be scheduled to execute automatically and can be set up directly in the Redshift environment. This provides a straightforward method to automate materialized view updates without additional infrastructure or services, thereby minimizing operational overhead.
+Trình soạn thảo truy vấn v2 trong Amazon Redshift có thể thực thi các lệnh SQL trực tiếp trong bảng điều khiển Redshift, bao gồm các lệnh để làm mới các chế độ xem cụ thể hóa. Các lệnh này có thể được lên lịch để thực thi tự động và có thể được thiết lập trực tiếp trong môi trường Redshift. Điều này cung cấp một phương pháp đơn giản để tự động hóa các cập nhật chế độ xem được cụ thể hóa mà không cần cơ sở hạ tầng hoặc dịch vụ bổ sung, từ đó giảm thiểu chi phí hoạt động.
 
-### **Query Performance**
+### **Hiệu suất truy vấn**
 
-Amazon Redshift offers several features to enhance query performance, such as result caching, concurrency scaling, and **materialized views**.
+Amazon Redshift cung cấp một số tính năng để nâng cao hiệu suất truy vấn, chẳng hạn như bộ nhớ đệm kết quả, chia tỷ lệ đồng thời và **quan điểm cụ thể hóa**.
 
-Materialized views in Redshift provide a powerful way to optimize query performance for repeated and predictable query workloads. They precompute and store the results of a query, which improves the speed of data retrieval for complex queries that are run frequently. This makes them particularly useful for scenarios where data from historical records stored in Amazon S3 is regularly queried alongside newer data. Redshift can use materialized views to serve query results from precomputed data, reducing the compute resources required and accelerating query performance, thus enabling near real-time analytics on large datasets.
+Các chế độ xem cụ thể hóa trong Redshift cung cấp một cách mạnh mẽ để tối ưu hóa hiệu suất truy vấn cho workload truy vấn lặp lại và có thể dự đoán được. Chúng tính toán trước và lưu trữ kết quả của một truy vấn, giúp cải thiện tốc độ truy xuất dữ liệu đối với các truy vấn phức tạp được chạy thường xuyên. Điều này khiến chúng đặc biệt hữu ích trong các tình huống trong đó dữ liệu từ các bản ghi lịch sử được lưu trữ trong Amazon S3 thường xuyên được truy vấn cùng với dữ liệu mới hơn. Redshift có thể sử dụng các chế độ xem cụ thể hóa để cung cấp kết quả truy vấn từ dữ liệu được tính toán trước, giảm tài nguyên điện toán cần thiết và tăng tốc hiệu suất truy vấn, do đó cho phép phân tích gần thời gian thực trên các tập dữ liệu lớn.
 
-Amazon Redshift Concurrency Scaling allows the system to handle a varying number of incoming queries. As concurrency increases, Amazon Redshift automatically adds query processing power in seconds to process queries without any delays. Once the workload demand subsides, this extra processing power is automatically removed, so you pay only for the time when Concurrency Scaling clusters are in use.
+Amazon Redshift Chia tỷ lệ đồng thời cho phép hệ thống xử lý số lượng truy vấn đến khác nhau. Khi tính đồng thời tăng lên, Amazon Redshift sẽ tự động bổ sung sức mạnh xử lý truy vấn trong vài giây để xử lý các truy vấn mà không có bất kỳ sự chậm trễ nào. Sau khi nhu cầu workload giảm xuống, sức mạnh xử lý bổ sung này sẽ tự động bị loại bỏ, do đó bạn chỉ phải trả tiền cho thời gian sử dụng cụm Chia tỷ lệ đồng thời.
 
-### **VACUUM Command**
+### **VACUUM Lệnh**
 
-In Amazon Redshift, the **VACUUM** command is crucial for optimizing query performance and reclaiming disk space. It consolidates blocks of data marked for deletion through updates and deletes.
+Trong Amazon Redshift, lệnh **VACUUM** rất quan trọng để tối ưu hóa hiệu suất truy vấn và lấy lại dung lượng ổ đĩa. Nó hợp nhất các khối dữ liệu được đánh dấu để xóa thông qua các bản cập nhật và xóa.
 
-Over time, inserting, updating, or deleting rows leads to logically marked rows for deletion, consuming space until VACUUM is executed.
+Theo thời gian, việc chèn, cập nhật hoặc xóa các hàng sẽ dẫn đến các hàng được đánh dấu hợp lý để xóa, tiêu tốn dung lượng cho đến khi VACUUM được thực thi.
 
-The primary VACUUM commands are:
+Các lệnh VACUUM chính là:
 
-- **VACUUM FULL**: Reclaims disk space, rebuilds indexes, and re-sorts all rows.
-- **VACUUM DELETE ONLY**: Reclaims disk space from deleted rows without re-sorting, faster than FULL.
-- **VACUUM REINDEX**: Analyzes interleaved sort key column distributions and performs a full VACUUM with re-sorting.
-- **VACUUM SORT ONLY**: Sorts the table without reclaiming disk space, useful when rows are unsorted but space is adequate.
+- **VACUUM FULL**: Lấy lại dung lượng ổ đĩa, xây dựng lại chỉ mục và sắp xếp lại tất cả các hàng.
+- **VACUUM DELETE ONLY**: Lấy lại dung lượng ổ đĩa từ các hàng đã xóa mà không cần sắp xếp lại, nhanh hơn FULL.
+- **VACUUM REINDEX**: Phân tích phân phối cột khóa sắp xếp xen kẽ và thực hiện VACUUM đầy đủ với sắp xếp lại.
+- **VACUUM SORT ONLY**: Sắp xếp bảng mà không lấy lại dung lượng ổ đĩa, hữu ích khi các hàng chưa được sắp xếp nhưng đủ dung lượng.
 
-> Note: Redshift automatically runs VACUUM DELETE ONLY to reclaim space from deleted rows.
+> Lưu ý: Redshift tự động chạy CHỈ XÓA VACUUM để lấy lại dung lượng từ các hàng đã xóa.
 
-## Redshift Workload Management
+## Redshift Quản lý workload
 
-Amazon Redshift workload management (WLM) enables flexible management priorities within workloads so that short, fast-running queries don't get stuck in queues behind long-running queries. Amazon Redshift creates query queues at runtime according to service classes, which define the configuration parameters for various types of queues, including internal system queues and user-accessible queues.
+Quản lý workload Amazon Redshift (WLM) cho phép ưu tiên quản lý linh hoạt trong workload để các truy vấn ngắn, chạy nhanh không bị kẹt trong hàng đợi phía sau các truy vấn chạy dài. Amazon Redshift tạo hàng đợi truy vấn trong thời gian chạy theo các lớp dịch vụ, xác định các tham số cấu hình cho nhiều loại hàng đợi khác nhau, bao gồm hàng đợi hệ thống nội bộ và hàng đợi mà người dùng có thể truy cập.
 
-Redshift offers automatic workload management, called automatic WLM, which is tuned to handle varying workloads and is the recommended default. With automatic WLM, Redshift determines resource utilization as queries arrive and dynamically determines whether to run them on the main cluster, on a currency-scaling cluster, or to send each to a queue. When queries are queued, automatic WLM prioritizes shorter-duration queries. Automatic WLM maximizes total throughput and enables you to maintain efficient data-warehouse resources.
+Redshift cung cấp tính năng quản lý workload tự động, được gọi là WLM tự động, được điều chỉnh để xử lý các workload khác nhau và là mặc định được đề xuất. Với WLM tự động, Redshift xác định mức sử dụng tài nguyên khi các truy vấn đến và xác định động xem nên chạy chúng trên cụm chính, trên cụm chia tỷ lệ tiền tệ hay gửi từng truy vấn đến hàng đợi. Khi các truy vấn được xếp hàng đợi, WLM tự động sẽ ưu tiên các truy vấn có thời lượng ngắn hơn. WLM tự động tối đa hóa tổng thông lượng và cho phép bạn duy trì tài nguyên kho dữ liệu hiệu quả.
 
-An important metric to measure the success of workload management configuration is system throughput, which in other words is how many queries are completed successfully. System throughput is measured in queries per second.
+Một số liệu quan trọng để đo lường mức độ thành công của cấu hình quản lý workload là thông lượng hệ thống, nói cách khác là số lượng truy vấn được hoàn thành thành công. thông lượng hệ thống được đo bằng truy vấn mỗi giây.
 
-Each queue can be configured to run a certain number of queries concurrently. The maximum number depends on your Redshift cluster's size and configuration. Queries can be prioritized within queues based on criteria such as user groups or query groups, ensuring critical reports and dashboards have resources prioritized over less critical jobs.
+Mỗi hàng đợi có thể được cấu hình để chạy đồng thời một số lượng truy vấn nhất định. Số lượng tối đa tùy thuộc vào kích thước và cấu hình cụm Redshift của bạn. Các truy vấn có thể được ưu tiên trong hàng đợi dựa trên các tiêu chí như nhóm người dùng hoặc nhóm truy vấn, đảm bảo các báo cáo và bảng thông tin quan trọng có tài nguyên được ưu tiên hơn các công việc ít quan trọng hơn.
 
-## **Amazon Redshift Logging and Auditing**
+## **Amazon Redshift ghi log và kiểm tra**
 
- Amazon Redshift provides **database auditing** functionality, logging connections, user activities, and query execution details. These logs are stored in Amazon S3 for easy access and security.
+ Amazon Redshift cung cấp chức năng **kiểm tra cơ sở dữ liệu**, ghi log kết nối, hoạt động của người dùng và chi tiết thực hiện truy vấn. Các nhật ký này được lưu trữ trong Amazon S3 để dễ dàng truy cập và bảo mật.
 
-- **Connection Log**: Records authentication attempts, connections, and disconnections.
-- **User Log**: Tracks changes to database user definitions.
-- **User Activity Log**: Records the queries users run, providing insight into query patterns and system usage.
+- **Nhật ký kết nối**: Ghi lại các lần thử xác thực, kết nối và ngắt kết nối.
+- **User Log**: Theo dõi các thay đổi đối với định nghĩa người dùng cơ sở dữ liệu.
+- **Nhật ký hoạt động của người dùng**: Ghi lại các truy vấn mà người dùng chạy, cung cấp thông tin chi tiết về các mẫu truy vấn và cách sử dụng hệ thống.
 
-These logs are helpful for security audits, troubleshooting, and monitoring database operations. You can query these logs directly from Amazon S3.
+Những nhật ký này rất hữu ích cho việc kiểm tra bảo mật, khắc phục sự cố và giám sát hoạt động của cơ sở dữ liệu. Bạn có thể truy vấn các nhật ký này trực tiếp từ Amazon S3.
 
-While the connection and user log contain the same information as the system tables, the log files provide an easier way to retrieve and review the information. You need database permissions to query the system tables, while the log files rely on Amazon S3 permissions. Viewing the information in log files instead of querying system tables also helps reduce the impact of interacting with the database.
+Mặc dù nhật ký kết nối và người dùng chứa thông tin giống như bảng hệ thống, nhưng tệp nhật ký cung cấp cách truy xuất và xem lại thông tin dễ dàng hơn. Bạn cần có quyền cơ sở dữ liệu để truy vấn các bảng hệ thống, trong khi các tệp nhật ký dựa vào quyền Amazon S3. Xem thông tin trong tệp nhật ký thay vì truy vấn bảng hệ thống cũng giúp giảm tác động của việc tương tác với cơ sở dữ liệu.
 
 ### CloudTrail
 
-AWS CloudTrail and Amazon Redshift integration offers detailed records of Redshift API calls, including API caller identity, time, source IP address, request parameters, and response elements. This integration provides a comprehensive audit trail that includes the actions taken within the Redshift cluster and API interactions that affect the cluster’s configuration or data query. The built-in audit logging and CloudTrail integration create a robust monitoring solution that secures and audits a Redshift environment, ensuring compliance obligations are met, and data is safeguarded. This dual approach simplifies audit log management and enhances the visibility of operations within and around the Redshift clusters, making it easier to take a proactive stance on security and compliance.
+Tích hợp AWS CloudTrail và Amazon Redshift cung cấp bản ghi chi tiết về các lệnh gọi API Redshift, bao gồm danh tính người gọi API, thời gian, địa chỉ IP nguồn, tham số yêu cầu và các thành phần phản hồi. Việc tích hợp này cung cấp một quy trình kiểm tra toàn diện bao gồm các hành động được thực hiện trong cụm Redshift và các tương tác API ảnh hưởng đến cấu hình hoặc truy vấn dữ liệu của cụm. Tính năng ghi log kiểm tra tích hợp và tích hợp CloudTrail tạo ra một giải pháp giám sát mạnh mẽ giúp bảo mật và kiểm tra môi trường Redshift, đảm bảo đáp ứng các nghĩa vụ tuân thủ và dữ liệu được bảo vệ. Cách tiếp cận kép này giúp đơn giản hóa việc quản lý nhật ký kiểm tra và nâng cao khả năng hiển thị các hoạt động trong và xung quanh cụm Redshift, giúp dễ dàng đưa ra quan điểm chủ động về bảo mật và tuân thủ.
 
-## Access
+## Truy cập
 
-### **Managing User Access with Database Groups**
+### **Quản lý quyền truy cập của người dùng với nhóm cơ sở dữ liệu**
 
-- Amazon Redshift allows you to create **database groups** to manage user access efficiently. By assigning users to groups based on their roles and responsibilities, you can streamline permission management.
-- Permissions are granted at the group level, allowing for easier access control across multiple users. This approach helps with scaling and managing large teams by reducing the need for individual user permission modifications.
+- Amazon Redshift cho phép bạn tạo **nhóm cơ sở dữ liệu** để quản lý quyền truy cập của người dùng một cách hiệu quả. Bằng cách chỉ định người dùng vào các nhóm dựa trên vai trò và trách nhiệm của họ, bạn có thể hợp lý hóa việc quản lý quyền.
+- Quyền được cấp ở cấp nhóm, cho phép kiểm soát quyền truy cập dễ dàng hơn trên nhiều người dùng. Cách tiếp cận này giúp mở rộng quy mô và quản lý các nhóm lớn bằng cách giảm nhu cầu sửa đổi quyền của từng người dùng.
 
-### **Granting and Revoking User Permissions**
+### **Cấp và thu hồi quyền của người dùng**
 
-- Use the **GRANT** and **REVOKE** commands to manage user permissions in Amazon Redshift. These commands allow you to specify which actions a user or role can perform on specific tables, views, and schemas, ensuring proper access control.
+- Sử dụng các lệnh **GRANT** và ** REVOKE** để quản lý quyền của người dùng trong Amazon Redshift. Các lệnh này cho phép bạn chỉ định hành động nào mà người dùng hoặc vai trò có thể thực hiện trên các bảng, dạng xem và lược đồ cụ thể, đảm bảo kiểm soát quyền truy cập thích hợp.
 
-### **Row-Level Security**
+### **Bảo mật cấp hàng**
 
-- Implement **row-level security** to control access to specific rows within a table based on user roles. This ensures that users (such as analysts) only have access to the data that is relevant to their tasks.
-- With row-level security, users can be granted access to an entire table but restricted to specific rows based on predefined conditions, ensuring data privacy and compliance.
-- Additionally, integrating Amazon Cognito provides a seamless way to authenticate users using their Amazon.com accounts, ensuring a secure and scalable solution for managing user identities and access.
+- Thực hiện **bảo mật cấp hàng** để kiểm soát quyền truy cập vào các hàng cụ thể trong bảng dựa trên vai trò của người dùng. Điều này đảm bảo rằng người dùng (chẳng hạn như nhà phân tích) chỉ có quyền truy cập vào dữ liệu liên quan đến nhiệm vụ của họ.
+- Với bảo mật cấp hàng, người dùng có thể được cấp quyền truy cập vào toàn bộ bảng nhưng bị giới hạn ở các hàng cụ thể dựa trên các điều kiện được xác định trước, đảm bảo tính tuân thủ và quyền riêng tư của dữ liệu.
+- Ngoài ra, việc tích hợp Amazon Cognito cung cấp một cách liền mạch để xác thực người dùng bằng tài khoản Amazon.com của họ, đảm bảo giải pháp an toàn và có thể mở rộng để quản lý danh tính và quyền truy cập của người dùng.
 
-### **Role-Based Access Control (RBAC)**
+### **Kiểm soát truy cập dựa trên vai trò (RBAC)**
 
-- Amazon Redshift supports **Role-Based Access Control (RBAC)**, which allows you to define hierarchical roles and assign permissions to these roles. This simplifies permission management, as a role can inherit the privileges of other roles.
-- With RBAC, Redshift ensures that users only have access to the data they are authorized to view and interact with, helping maintain data security and integrity.
+- Amazon Redshift hỗ trợ **ZKiểm soát truy cập dựa trên vai trò (RBAC)**, cho phép bạn xác định vai trò phân cấp và gán quyền cho các vai trò này. Điều này giúp đơn giản hóa việc quản lý quyền vì một vai trò có thể kế thừa các đặc quyền của các vai trò khác.
+- Với RBAC, Redshift đảm bảo rằng người dùng chỉ có quyền truy cập vào dữ liệu mà họ được phép xem và tương tác, giúp duy trì tính bảo mật và toàn vẹn dữ liệu.
 
-## Reliability
+## Độ tin cậy
 
-- Amazon Redshift is launching data warehouse availability improvements by introducing a **Multi-AZ** deployment that supports running a Redshift data warehouse in multiple AWS Availability Zones (AZ) simultaneously to continue operating in unforeseen failure scenarios.
+- Amazon Redshift đang triển khai các cải tiến về tính khả dụng của kho dữ liệu bằng cách giới thiệu triển khai **Multi-AZ** hỗ trợ chạy đồng thời kho dữ liệu Redshift trong nhiều Vùng sẵn sàng (AZ) AWS để tiếp tục hoạt động trong các tình huống lỗi không lường trước được.
 
-- The **cluster relocation** feature moves a cluster to another AZ in one step without requiring application changes. You can invoke the relocation function in cases where resource constraints in a given AZ are disrupting cluster operations such as the ability to resume or resize a cluster. This feature is available for use on clusters leveraging the RA3 instance family and is offered at no additional cost.
+- Tính năng **cluster relocation** di chuyển một cụm sang một AZ khác trong một bước mà không yêu cầu thay đổi ứng dụng. Bạn có thể gọi hàm tái định vị trong trường hợp các hạn chế về tài nguyên trong một AZ nhất định đang làm gián đoạn các hoạt động của cụm, chẳng hạn như khả năng tiếp tục hoặc thay đổi kích thước của cụm. Tính năng này có sẵn để sử dụng trên các cụm tận dụng dòng phiên bản RA3 và được cung cấp miễn phí.
 
-- Amazon Redshift offers **automated snapshots** and **recovery points** to customers at no charge. These snapshots and recovery points can be used to recover an entire cluster or table from a previous point in time to recover from failures. You can configure Amazon Redshift to automatically copy snapshots (automated or manual) for a cluster to another AWS Region. When a snapshot is created in the cluster's primary AWS Region, it's copied to a secondary AWS Region. If you store a copy of your snapshots in another AWS Region, you can restore your cluster from recent data if anything affects the primary AWS Region.
+- Ưu đãi Amazon Redshift **ảnh snapshot tự động** và ** điểm phục hồi** cho khách hàng miễn phí. Những ảnh snapshot và điểm khôi phục này có thể được sử dụng để khôi phục toàn bộ cụm hoặc bảng từ thời điểm trước đó nhằm khôi phục sau lỗi. Bạn có thể cấu hình Amazon Redshift để tự động sao chép ảnh snapshot (tự động hoặc thủ công) từ cụm này sang cụm khác AWS Vùng đất. Khi một ảnh snapshot được tạo trong phần chính của cụm AWS Vùng, nó được sao chép sang thứ cấp AWS Vùng đất. Nếu bạn lưu trữ một bản sao ảnh snapshot của mình ở một nơi khác AWS Khu vực, bạn có thể khôi phục cụm của mình từ dữ liệu gần đây nếu có bất kỳ điều gì ảnh hưởng đến cụm chính AWS Vùng đất.
 
-## Scaling
+## Chia tỷ lệ
 
-Amazon Redshift offers two main methods for scaling, allowing accommodation for both storage and computing needs: **Elastic Resize** and **Concurrency Scaling**. Additionally, Redshift supports managed storage to automatically scale storage capacity.
+Amazon Redshift cung cấp hai phương pháp chính để mở rộng quy mô, cho phép đáp ứng cả nhu cầu lưu trữ và tính toán: **Elastic Resize** và ** Concurrency Scaling**. Ngoài ra, Redshift hỗ trợ lưu trữ được quản lý để tự động mở rộng dung lượng lưu trữ.
 
-- **Elastic Resize** is used to change the number of nodes in a Redshift cluster to adjust the compute resources available, or by switching to nodes of different types or sizes within the cluster. This method is ideal for scenarios where you need more (or fewer) compute resources due to changes in demand, such as end-of-month reporting or seasonal data analysis increases. Elastic Resize usually completes within a few minutes, minimizing downtime. It's particularly useful for workload spikes that can be anticipated and planned for.
+- **Elastic Resize** được sử dụng để thay đổi số lượng nút trong cụm Redshift nhằm điều chỉnh tài nguyên điện toán có sẵn hoặc bằng cách chuyển sang các nút thuộc loại hoặc kích thước khác nhau trong cụm. Phương pháp này lý tưởng cho các tình huống mà bạn cần nhiều hơn (hoặc ít hơn) tài nguyên điện toán do nhu cầu thay đổi, chẳng hạn như báo cáo cuối tháng hoặc lượng phân tích dữ liệu theo mùa tăng lên. Elastic Resize thường hoàn thành trong vòng vài phút, giảm thiểu thời gian ngừng hoạt động. Nó đặc biệt hữu ích khi workload tăng đột biến có thể được dự đoán và lên kế hoạch.
 
-- **Concurrency Scaling** enables Redshift to support thousands of concurrent users and concurrent queries, with consistently fast query performance. When you turn on concurrency scaling, Amazon Redshift automatically adds additional cluster capacity to process an increase in both read and write queries. Users see the most current data, whether the queries run on the main cluster or a concurrency-scaling cluster. Elastic Resize changes the cluster's actual size; Concurrency Scaling temporarily augments processing capability for queries without altering the cluster's physical configuration.
+- **Chia rộng đồng thời** cho phép Redshift hỗ trợ hàng nghìn người dùng và truy vấn đồng thời, với hiệu suất truy vấn nhanh nhất quán. Khi bạn bật chia tỷ lệ đồng thời, Amazon Redshift sẽ tự động bổ sung thêm dung lượng cụm để xử lý mức tăng cả truy vấn đọc và ghi. Người dùng xem dữ liệu mới nhất, cho dù các truy vấn chạy trên cụm chính hay cụm mở rộng quy mô đồng thời. Elastic Resize thay đổi kích thước thực tế của cụm; Chia tỷ lệ đồng thời tạm thời tăng cường khả năng xử lý cho các truy vấn mà không làm thay đổi cấu hình vật lý của cụm.
 
-### **RA3 Nodes and Managed Storage**
+### Nút **RA3 và bộ lưu trữ được quản lý**
 
-**RA3 nodes** use **Managed Storage**, which automatically offloads infrequently accessed (cold) data to Amazon S3 while keeping frequently accessed (hot) data on SSDs. This helps in cost-effective scaling of storage, as compute and storage can be scaled independently.
+Các nút **RA3** sử dụng ** Bộ lưu trữ được quản lý**, tự động giảm tải dữ liệu (lạnh) được truy cập không thường xuyên sang Amazon S3 trong khi vẫn giữ dữ liệu (nóng) được truy cập thường xuyên trên SSD. Điều này giúp mở rộng quy mô lưu trữ một cách hiệu quả về mặt chi phí vì tính toán và lưu trữ có thể được mở rộng quy mô một cách độc lập.
 
-This feature helps optimize both storage costs and query performance by using high-performance SSDs for hot data and utilizing Amazon S3's scalability for cold data.
+Tính năng này giúp tối ưu hóa cả chi phí lưu trữ và hiệu suất truy vấn bằng cách sử dụng ổ SSD hiệu suất cao cho dữ liệu nóng và tận dụng khả năng mở rộng của Amazon S3 cho dữ liệu lạnh.
 
-## Distribution
+## Phân phối
 
-Distribution styles determine how data is allocated across the nodes in a cluster. Choosing an optimal distribution style is crucial for query performance, as it affects both the storage and the speed of your query executions.
+Kiểu phân phối xác định cách phân bổ dữ liệu trên các nút trong một cụm. Việc chọn kiểu phân phối tối ưu là rất quan trọng đối với hiệu suất truy vấn vì nó ảnh hưởng đến cả bộ nhớ và tốc độ thực thi truy vấn của bạn.
 
-- **Auto**: When you choose AUTO, Redshift automatically manages the data distribution based on the size of the tables and the query workload. For large tables, Redshift might use the **KEY** distribution style, while for smaller tables, it might choose the **ALL** distribution style.
-- **Even**: Redshift distributes the rows of the table evenly across all slices in the cluster. It doesn't use any specific column as the distribution key. Suitable for tables without a natural join key or those not frequently joined. It prevents skew but can lead to more cross-node traffic during queries that involve table joins.
-- **Key**: You specify a column as the distribution key. Redshift distributes the rows of the table across the nodes based on the values in the distribution key column. Rows with the same key value are stored on the same slice. Best for tables frequently joined on the distribution key column. It minimizes data movement across nodes during joins, leading to faster query execution. Choose a key that distributes data evenly to avoid data skew.
-- **All**: The ALL distribution style copies the entire table to every node. This results in faster query performance for small tables due to local joins (no network traffic) but uses more storage.
+- **Auto**: Khi bạn chọn AUTO, Redshift sẽ tự động quản lý việc phân phối dữ liệu dựa trên kích thước của bảng và workload truy vấn. Đối với các bảng lớn, Redshift có thể sử dụng kiểu phân phối ** KEY**, trong khi đối với các bảng nhỏ hơn, nó có thể chọn kiểu phân phối ** ALL**.
+- **Even**: Redshift phân bổ đồng đều các hàng của bảng trên tất cả các lát trong cụm. Nó không sử dụng bất kỳ cột cụ thể nào làm khóa phân phối. Thích hợp cho các bảng không có khóa nối tự nhiên hoặc những bảng không được nối thường xuyên. Nó ngăn chặn tình trạng lệch nhưng có thể dẫn đến nhiều lưu lượng truy cập nút chéo hơn trong các truy vấn liên quan đến việc nối bảng.
+- **Key**: Bạn chỉ định một cột làm khóa phân phối. Redshift phân phối các hàng của bảng trên các nút dựa trên các giá trị trong cột khóa phân phối. Các hàng có cùng giá trị khóa được lưu trữ trên cùng một lát. Tốt nhất cho các bảng thường xuyên được nối trên cột khóa phân phối. Nó giảm thiểu sự di chuyển dữ liệu giữa các nút trong quá trình nối, dẫn đến việc thực thi truy vấn nhanh hơn. Chọn khóa phân phối dữ liệu đồng đều để tránh dữ liệu bị lệch.
+- **All**: Kiểu phân phối ALL sao chép toàn bộ bảng tới mọi nút. Điều này mang lại hiệu suất truy vấn nhanh hơn cho các bảng nhỏ do kết nối cục bộ (không có lưu lượng truy cập mạng) nhưng sử dụng nhiều bộ nhớ hơn.
 
 ## Redshift Lambda UDF
 
-Amazon Redshift can use custom functions defined in AWS Lambda as part of SQL queries. You can write scalar Lambda UDFs in any programming languages supported by Lambda, such as Java, Go, PowerShell, Node.js, C#, Python, and Ruby. Or you can use a custom runtime. You do so by creating an EXTERNAL FUNCTION linking to the lambda.
+Amazon Redshift có thể sử dụng các hàm tùy chỉnh được xác định trong AWS Lambda như một phần của truy vấn SQL. Bạn có thể viết UDF Lambda vô hướng bằng bất kỳ ngôn ngữ lập trình nào được Lambda hỗ trợ, chẳng hạn như Java, Go, PowerShell, Node.js, C#, Python và Ruby. Hoặc bạn có thể sử dụng thời gian chạy tùy chỉnh. Bạn làm như vậy bằng cách tạo CHỨC NĂNG BÊN NGOÀI liên kết với lambda.
 
-The CREATE EXTERNAL FUNCTION command requires authorization to invoke Lambda functions in AWS Lambda. To start authorization, specify an AWS Identity and Access Management (IAM) role when you run the CREATE EXTERNAL FUNCTION command with enough permissions.
+Lệnh TẠO CHỨC NĂNG BÊN NGOÀI yêu cầu có quyền để gọi các hàm Lambda trong AWS Lambda. Để bắt đầu ủy quyền, hãy chỉ định vai trò AWS Identity and Access Management (IAM) khi bạn chạy lệnh TẠO CHỨC NĂNG BÊN NGOÀI với đủ quyền.
 
-## Extras for the exam
+## Phần bổ sung cho kỳ thi
 
-- A star schema, ideal for data warehousing with Redshift, consists of a central fact table linked to dimension tables (e.g., customers, products).
-- Redshift Streaming Ingestion allows near real-time data ingestion from Kinesis data streams, handling high volumes with low latency.
-- The **MERGE** operation efficiently ingests data by performing combined INSERT and UPDATE operations based on specified conditions, minimizing separate operations and performance impacts.
+- Lược đồ hình sao, lý tưởng cho việc lưu trữ dữ liệu với Redshift, bao gồm một bảng dữ kiện trung tâm được liên kết với các bảng thứ nguyên (ví dụ: khách hàng, sản phẩm).
+- Redshift Streaming Ingestion cho phép nhập dữ liệu gần như theo thời gian thực từ các luồng dữ liệu Kinesis, xử lý khối lượng lớn với độ trễ thấp.
+- Hoạt động **MERGE** nhập dữ liệu một cách hiệu quả bằng cách thực hiện các hoạt động CHÈN và CẬP NHẬT kết hợp dựa trên các điều kiện được chỉ định, giảm thiểu các hoạt động riêng biệt và tác động đến hiệu suất.

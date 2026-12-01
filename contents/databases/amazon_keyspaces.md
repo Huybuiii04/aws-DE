@@ -1,33 +1,43 @@
-# Amazon Keyspaces (for Apache Cassandra)
+# Amazon Keyspaces (dành cho Apache Cassandra)
 
-Amazon Keyspaces (for Apache Cassandra) is a **scalable, highly available, and fully managed database service** that is compatible with Apache Cassandra. With Amazon Keyspaces, you can run Cassandra workloads on AWS while continuing to use your existing Cassandra application code and developer tools. This service eliminates the need to **provision, patch, or manage servers** and removes the need for **software installation, maintenance, or operation**—tasks that are traditionally associated with managing a Cassandra environment.
+## Note ôn thi DEA-C01
 
-## Key Features
+- **Chọn Keyspaces** khi cần workload wide-column tương thích Apache Cassandra và dùng driver/CQL hiện có. AWS quản lý hạ tầng. Kiểm tra tương thích tính năng và truy vấn trước khi migrate.
+- **Thiết kế truy cập**: partition key phân phối dữ liệu, clustering column sắp trong partition; chọn on-demand hoặc provisioned theo tải. Dùng IAM và TLS theo cấu hình kết nối.
+- **Tự kiểm tra.** Pipeline đang ghi bằng CQL và không muốn vận hành Cassandra cluster? Đánh giá Keyspaces. Với ứng dụng mới dùng SDK/API AWS và key-value access, so sánh DynamoDB.
 
-### Serverless Architecture
+[Amazon Keyspaces](https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html)
 
-Amazon Keyspaces operates on a **serverless architecture**, meaning it automatically scales tables up or down in response to the traffic your application generates. This elasticity enables applications to handle thousands of requests per second with **virtually unlimited throughput and storage**.
+---
 
-Since Amazon Keyspaces is serverless, **you pay only for the resources you use**, providing cost efficiency without sacrificing performance. This is particularly valuable in fluctuating workload environments, where traffic volumes may vary over time.
+Amazon Keyspaces (vì Apache Cassandra) là một **Dịch vụ cơ sở dữ liệu có khả năng mở rộng, tính sẵn sàng cao và được quản lý đầy đủ** đó là tương thích với Apache Cassandra. Với Amazon Keyspaces, bạn có thể chạy workload Cassandra trên AWS trong khi tiếp tục sử dụng mã ứng dụng Cassandra và các công cụ dành cho nhà phát triển hiện có của bạn. Dịch vụ này loại bỏ sự cần thiết phải ** cung cấp, vá lỗi hoặc quản lý máy chủ** và loại bỏ sự cần thiết ** cài đặt, bảo trì hoặc vận hành phần mềm**—các nhiệm vụ thường gắn liền với việc quản lý môi trường Cassandra.
 
-### Data Security
+## Tính năng chính
 
-Data in Amazon Keyspaces is **encrypted by default**, which helps ensure data privacy and compliance with security standards. The service also supports **continuous backup with point-in-time recovery** (PITR), allowing users to restore data to any point within the last 35 days. This feature is essential for critical applications where data integrity and availability are top priorities.
+### Kiến trúc serverless
 
-### Performance and Elasticity
+Amazon Keyspaces hoạt động trên kiến trúc **serverless**, nghĩa là nó tự động tăng hoặc giảm quy mô bảng để đáp ứng lưu lượng truy cập mà ứng dụng của bạn tạo ra. Tính linh hoạt này cho phép các ứng dụng xử lý hàng nghìn yêu cầu mỗi giây với ** thông lượng và lưu trữ hầu như không giới hạn**.
 
-Amazon Keyspaces provides the **performance, elasticity, and enterprise-grade features** necessary for running business-critical Cassandra workloads at scale. Designed to meet the high demands of enterprise applications, Amazon Keyspaces can adapt to both high throughput and storage requirements without manual intervention. This elasticity allows for significant flexibility in handling unexpected workload spikes.
+Vì Amazon Keyspaces serverless nên **bạn chỉ trả tiền cho những tài nguyên bạn sử dụng**, mang lại hiệu quả về chi phí mà không làm giảm hiệu suất. Điều này đặc biệt có giá trị trong môi trường workload luôn biến động, nơi lưu lượng truy cập có thể thay đổi theo thời gian.
 
-## Seamless Integration with AWS Services
+### Bảo mật dữ liệu
 
-Amazon Keyspaces integrates with a variety of other AWS services, enabling **end-to-end solutions for data management, analytics, and security**. Key integration features include:
+Dữ liệu trong Amazon Keyspaces là **Z được mã hóa theo mặc định**, giúp đảm bảo quyền riêng tư của dữ liệu và tuân thủ các tiêu chuẩn bảo mật. Dịch vụ này cũng hỗ trợ ** sao lưu liên tục với tính năng khôi phục tại thời điểm** (PITR), cho phép người dùng khôi phục dữ liệu về bất kỳ thời điểm nào trong vòng 35 ngày qua. Tính năng này rất cần thiết cho các ứng dụng quan trọng trong đó tính toàn vẹn và sẵn có của dữ liệu là ưu tiên hàng đầu.
 
-- **Authentication and Authorization**: Integration with **AWS Identity and Access Management (IAM)** allows you to manage access and permissions effectively, leveraging AWS’s role-based security model.
-- **Monitoring**: With **Amazon CloudWatch**, you can monitor the performance and health of your Keyspaces tables, set alerts, and create custom metrics to maintain optimal performance.
-- **Serverless Computing**: **AWS Lambda** enables you to execute custom serverless functions in response to events on your Amazon Keyspaces tables, which can be useful for data processing, analytics, and other automation tasks.
+### Hiệu suất và độ đàn hồi
 
-These integrations make Amazon Keyspaces a powerful tool for creating scalable, secure, and robust data solutions within the AWS ecosystem.
+Amazon Keyspaces cung cấp các tính năng **hiệu suất, độ đàn hồi và cấp doanh nghiệp** cần thiết để chạy workload Cassandra quan trọng trong kinh doanh trên quy mô lớn. Được thiết kế để đáp ứng nhu cầu cao của các ứng dụng doanh nghiệp, Amazon Keyspaces có thể thích ứng với cả yêu cầu lưu trữ và thông lượng cao mà không cần can thiệp thủ công. Tính co giãn này cho phép có sự linh hoạt đáng kể trong việc xử lý workload tăng đột biến ngoài dự kiến.
 
-## Pricing Model
+## Tích hợp liền mạch với các dịch vụ AWS
 
-Amazon Keyspaces offers a **pay-as-you-go pricing model**, allowing you to avoid upfront costs or long-term commitments. Charges are based on **capacity, read and write throughput, and data storage consumed**. This flexible pricing structure is particularly advantageous for dynamic workloads, where demand for throughput and storage may change frequently.
+Amazon Keyspaces tích hợp với nhiều dịch vụ AWS khác, tạo điều kiện cho các giải pháp **Zend-to-end để quản lý, phân tích và bảo mật dữ liệu**. Các tính năng tích hợp chính bao gồm:
+
+- **Xác thực và ủy quyền**: Tích hợp với ** AWS Identity and Access Management (IAM)** cho phép bạn quản lý quyền truy cập và quyền một cách hiệu quả, tận dụng mô hình bảo mật dựa trên vai trò của AWS.
+- **Monitoring**: Với ** Amazon CloudWatch**, bạn có thể theo dõi hiệu suất và tình trạng của các bảng Keyspaces, đặt cảnh báo và tạo số liệu tùy chỉnh để duy trì hiệu suất tối ưu.
+- **Serverless Computing**: ** AWS Lambda** cho phép bạn thực thi các chức năng serverless tùy chỉnh để phản hồi các sự kiện trên bảng Amazon Keyspaces của bạn, điều này có thể hữu ích cho việc xử lý dữ liệu, phân tích và các tác vụ tự động hóa khác.
+
+Những tích hợp này làm cho Amazon Keyspaces trở thành một công cụ mạnh mẽ để tạo ra các giải pháp dữ liệu mạnh mẽ, an toàn và có thể mở rộng trong hệ sinh thái AWS.
+
+## Mô hình định giá
+
+Amazon Keyspaces cung cấp mô hình định giá **thanh toán theo mức sử dụng**, cho phép bạn tránh chi phí trả trước hoặc cam kết dài hạn. Các khoản phí được tính dựa trên dung lượng **, thông lượng đọc và ghi cũng như mức tiêu thụ dung lượng lưu trữ**. Cơ cấu giá linh hoạt này đặc biệt có lợi cho workload năng động, nơi nhu cầu về thông lượng và lưu trữ có thể thay đổi thường xuyên.

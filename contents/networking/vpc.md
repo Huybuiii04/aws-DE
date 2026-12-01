@@ -1,80 +1,91 @@
-# Virtual Private Cloud (VPC)
+# Đám mây riêng ảo (VPC)
 
-Amazon Virtual Private Cloud (VPC) is a fundamental service that allows you to create a logically isolated network within the AWS cloud. It enables the definition of your own IP address ranges, subnets, routing tables, and network gateways. A VPC is designed to isolate your AWS resources from other customers, providing control over network traffic and ensuring security within your environment.
+## Note ôn thi DEA-C01
 
-## Subnets
+- **Subnet public** có route tới internet gateway; tài nguyên muốn dùng IPv4 công cộng còn cần public IP. **Subnet private** có thể dùng NAT gateway cho egress internet, hoặc endpoint để truy cập dịch vụ AWS qua mạng riêng.
+- **Gateway endpoint** cho S3/DynamoDB gắn vào route table. **Interface endpoint** dùng ENI và security group cho dịch vụ tương thích. Security group stateful, áp tại tài nguyên; NACL stateless, áp ở subnet.
+- **Debug pipeline**: job Glue/Lambda không tới database private thì kiểm tra DNS, subnet/route, security group và cổng DB. VPC Flow Logs giúp xem traffic ACCEPT/REJECT, không ghi payload.
+- **Tự kiểm tra.** ETL trong private subnet chỉ cần đọc S3 và không có NAT? Dùng gateway endpoint S3, cấu hình route table và các policy tương ứng.
 
-subnets are used to divide a VPC into smaller network segments. Each subnet is associated with a specific availability zone (AZ) in a region, and can either be a public subnet or a private subnet
+[Amazon VPC](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) · [Gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
 
-- **Public subnet**: A public subnet is a subnet that is configured to allow communication between resources in the subnet and the internet. Instances placed in a public subnet can have public IP addresses and are typically used for resources that need to be accessed from the internet, such as web servers or load balancers.
-  - Use cases: Web servers, Load Balancers.
-- **Private subnet**: A private subnet is a subnet that is isolated from direct access to the internet. Instances in a private subnet cannot communicate with the internet unless configured with a NAT Gateway or NAT Instance in a public subnet.
-  - Use cases: Databases, backend services.
+---
 
-### IPv6 and VPC CIDR Blocks
+Amazon Virtual Private Cloud (VPC) là một dịch vụ cơ bản cho phép bạn tạo một mạng cách ly hợp lý trong đám mây AWS. Nó cho phép xác định phạm vi địa chỉ IP, mạng con, bảng định tuyến và cổng mạng của riêng bạn. VPC được thiết kế để cách ly tài nguyên AWS của bạn khỏi các khách hàng khác, cung cấp khả năng kiểm soát lưu lượng mạng và đảm bảo an ninh trong môi trường của bạn.
 
-By default, VPCs use IPv4 addresses, but they can be configured for dual-stack mode, allowing both IPv4 and IPv6. This mode gives you the flexibility to use IPv4 for legacy applications while supporting IPv6 for newer deployments.
+## Mạng con
 
-In terms of IP addressing, VPC CIDR blocks must be selected from a specific range. The smallest block is a `/28` (16 IP addresses), and the largest is a `/16` (65,536 IP addresses). These limits ensure that your VPC can scale based on the number of resources needed.
+mạng con được sử dụng để chia VPC thành các phân đoạn mạng nhỏ hơn. Mỗi mạng con được liên kết với một vùng sẵn sàng (AZ) cụ thể trong một khu vực và có thể là mạng con công cộng hoặc mạng con riêng tư
 
-For instance, if a company’s application in one VPC needs to access an ECS cluster in another VPC while adhering to a strict policy of no internet exposure, the correct solution is to use AWS PrivateLink in a service provider model. In this setup, the ECS-hosting VPC acts as the service provider and deploys an NLB, while the application-hosting VPC acts as the consumer and connects through a PrivateLink interface endpoint.
+- **Mạng con công khai**: Mạng con công cộng là mạng con được cấu hình để cho phép liên lạc giữa các tài nguyên trong mạng con và internet. Các phiên bản được đặt trong mạng con công cộng có thể có địa chỉ IP công cộng và thường được sử dụng cho các tài nguyên cần truy cập từ Internet, chẳng hạn như máy chủ web hoặc bộ cân bằng tải.
+  - Trường hợp sử dụng: Máy chủ web, Cân bằng tải.
+- **Mạng con riêng tư**: Mạng con riêng tư là mạng con được cách ly khỏi quyền truy cập trực tiếp vào internet. Các phiên bản trong mạng con riêng tư không thể giao tiếp với internet trừ khi được định cấu hình bằng Cổng NAT hoặc Phiên bản NAT trong mạng con công cộng.
+  - Trường hợp sử dụng: Cơ sở dữ liệu, dịch vụ phụ trợ.
 
-## VPC Endpoint
+### Khối CIDR IPv6 và VPC
 
-A VPC endpoint enables private connectivity between a VPC and AWS services or privately hosted applications without exposing traffic to the public internet. This feature is powered by AWS PrivateLink and greatly simplifies network architecture while enhancing security.
+Theo mặc định, VPC sử dụng địa chỉ IPv4 nhưng chúng có thể được cấu hình ở chế độ xếp chồng kép, cho phép cả IPv4 và IPv6. Chế độ này mang đến cho bạn sự linh hoạt khi sử dụng IPv4 cho các ứng dụng cũ đồng thời hỗ trợ IPv6 cho các hoạt động triển khai mới hơn.
 
-There are two types of VPC endpoints. The first type, interface endpoints, uses Elastic Network Interfaces (ENIs) within a subnet as entry points for traffic to AWS services or services hosted by other accounts. These endpoints are charged based on the number of hours they are active and the data they process. The second type, gateway endpoints, is used exclusively for **Amazon S3 and DynamoDB**. These endpoints are added to route tables and incur no additional charges, providing reliable connectivity without requiring NAT devices.
+Về mặt địa chỉ IP, các khối CIDR VPC phải được chọn từ một phạm vi cụ thể. Khối nhỏ nhất là `/28` (16 địa chỉ IP) và khối lớn nhất là `/16` (65.536 địa chỉ IP). Các giới hạn này đảm bảo rằng VPC của bạn có thể mở rộng quy mô dựa trên số lượng tài nguyên cần thiết.
 
-## Internet Gateway
+Ví dụ: nếu ứng dụng của công ty trong một VPC cần truy cập vào cụm ECS trong một VPC khác trong khi tuân thủ chính sách nghiêm ngặt về không tiếp xúc với internet, giải pháp đúng đắn là sử dụng AWS PrivateLink trong mô hình nhà cung cấp dịch vụ. Trong thiết lập này, VPC lưu trữ ECS đóng vai trò là nhà cung cấp dịch vụ và triển khai NLB, trong khi VPC lưu trữ ứng dụng đóng vai trò là consumer và kết nối thông qua endpoint giao diện PrivateLink.
 
-An Internet Gateway (IGW) facilitates communication between a VPC and the internet. It acts as a target in route tables for internet-bound traffic and performs Network Address Translation (NAT) for instances with public IPs. It supports both IPv4 and IPv6 traffic, and its horizontally scaled architecture ensures high availability without introducing bandwidth constraints or availability risks.
+## Endpoint VPC
 
-To enable internet access for resources within a VPC, an IGW must be attached to the VPC, and a route to the IGW must be added in the subnet’s route table. Subnets associated with a route table that includes a route to an IGW are considered public subnets, while those without such a route are private subnets. Additionally, instances in the public subnet must have globally unique IP addresses, such as public IPv4 addresses or Elastic IPs, and the associated security group and network ACLs must allow relevant traffic.
+endpoint VPC cho phép kết nối riêng tư giữa các dịch vụ VPC và AWS hoặc các ứng dụng được lưu trữ riêng tư mà không làm lộ lưu lượng truy cập vào internet công cộng. Tính năng này được cung cấp bởi AWS PrivateLink và giúp đơn giản hóa đáng kể kiến trúc mạng đồng thời tăng cường bảo mật.
 
-## NAT Gateway
+Có hai loại endpoint VPC. Loại đầu tiên, endpoint giao diện, sử dụng Giao diện mạng đàn hồi (ENI) trong mạng con làm điểm truy cập cho lưu lượng truy cập đến các dịch vụ AWS hoặc các dịch vụ được lưu trữ bởi các tài khoản khác. Các endpoint này được tính phí dựa trên số giờ chúng hoạt động và dữ liệu chúng xử lý. Loại thứ hai, endpoint cổng, được sử dụng riêng cho **Amazon S3 và DynamoDB**. Các endpoint này được thêm vào bảng định tuyến và không phải trả thêm phí, cung cấp kết nối đáng tin cậy mà không yêu cầu thiết bị NAT.
 
-A NAT Gateway allows instances in private subnets to access the internet or other AWS services while blocking incoming connections initiated from the internet. A NAT Gateway is created in a public subnet and is associated with an Elastic IP address. After creation, the route tables of private subnets must be updated to direct outbound internet traffic to the NAT Gateway.
+## Cổng Internet
 
-Unlike NAT instances, NAT Gateways are fully managed by AWS, ensuring scalability and reliability. NAT Gateways support port forwarding and can have security groups associated with them. While NAT Gateways are cost-effective and scalable, they incur charges based on hourly usage and data processing.
+Cổng Internet (IGW) tạo điều kiện liên lạc giữa VPC và internet. Nó hoạt động như một mục tiêu trong bảng định tuyến cho lưu lượng truy cập internet và thực hiện Dịch địa chỉ mạng (NAT) cho các phiên bản có IP công cộng. Nó hỗ trợ cả lưu lượng IPv4 và IPv6, đồng thời kiến trúc có quy mô theo chiều ngang của nó đảm bảo tính sẵn sàng cao mà không gây ra các hạn chế về băng thông hoặc rủi ro về tính khả dụng.
 
-NAT Instances, on the other hand, require manual management and maintenance, which makes them less ideal for most use cases. For IPv6 traffic, Egress-Only Internet Gateways should be used instead of NAT.
+Để cho phép truy cập internet đối với các tài nguyên trong VPC, IGW phải được gắn vào VPC và tuyến đến IGW phải được thêm vào bảng tuyến của mạng con. Các mạng con được liên kết với bảng định tuyến bao gồm tuyến đến IGW được coi là mạng con công cộng, trong khi những mạng con không có tuyến đường như vậy là mạng con riêng tư. Ngoài ra, các phiên bản trong mạng con công cộng phải có địa chỉ IP duy nhất trên toàn cầu, chẳng hạn như địa chỉ IPv4 công cộng hoặc IP đàn hồi, đồng thời nhóm bảo mật liên quan và ACL mạng phải cho phép lưu lượng truy cập phù hợp.
 
-## VPC Peering Connection
+## Cổng NAT
 
-A VPC peering connection provides a private networking link between two VPCs, allowing them to route traffic using private IP addresses. However, VPC peering does not support transitive peering. For example, if VPC A is peered with VPC B and VPC C, there will be no direct communication between VPC B and VPC C through VPC A. To overcome such limitations, AWS Transit Gateway can be used. It acts as a central hub for interconnecting multiple VPCs and on-premises networks, simplifying complex network architectures.
+Cổng NAT cho phép các phiên bản trong mạng con riêng truy cập Internet hoặc các dịch vụ AWS khác trong khi chặn các kết nối đến được bắt đầu từ Internet. Cổng NAT được tạo trong mạng con công cộng và được liên kết với địa chỉ Elastic IP. Sau khi tạo, bảng định tuyến của mạng con riêng tư phải được cập nhật để hướng lưu lượng truy cập internet ra ngoài tới Cổng NAT.
 
-## VPC Sharing
+Không giống như các phiên bản NAT, Cổng NAT được quản lý hoàn toàn bởi AWS, đảm bảo khả năng mở rộng và độ tin cậy. Cổng NAT hỗ trợ chuyển tiếp cổng và có thể có các nhóm bảo mật được liên kết với chúng. Mặc dù Cổng NAT có hiệu quả về mặt chi phí và có thể mở rộng nhưng chúng phải chịu phí dựa trên mức sử dụng và xử lý dữ liệu hàng giờ.
 
-With VPC sharing, enabled through AWS Resource Access Manager, the owner of a VPC can share subnets with other AWS accounts within the same AWS Organization. Participants can use the shared subnets to create and manage their resources but cannot view or modify resources belonging to other participants.
+Mặt khác, Phiên bản NAT yêu cầu quản lý và bảo trì thủ công, điều này khiến chúng kém lý tưởng hơn trong hầu hết các trường hợp sử dụng. Đối với lưu lượng IPv6, nên sử dụng Cổng Internet chỉ dành cho người đi ra thay vì NAT.
 
-## VPC Flow Logs
+## Kết nối ngang hàng VPC
 
-VPC Flow Logs enable the capture of detailed information about the traffic to and from resources within a VPC. For instance, capturing flow logs for an Amazon RedShift cluster can help monitor data transfer operations like COPY and UNLOAD commands. These logs can be stored in an Amazon S3 bucket for analysis using Amazon Athena, providing comprehensive insights into network activity and data movement.
+Kết nối ngang hàng VPC cung cấp liên kết mạng riêng giữa hai VPC, cho phép chúng định tuyến lưu lượng truy cập bằng địa chỉ IP riêng. Tuy nhiên, tiên phong VPC không hỗ trợ tiên phong bắc cầu. Ví dụ: nếu VPC A được ngang hàng với VPC B và VPC C, thì sẽ không có liên lạc trực tiếp giữa VPC B và VPC C thông qua VPC A. Để khắc phục những hạn chế đó, có thể sử dụng AWS Transit Gateway. Nó hoạt động như một trung tâm trung tâm để kết nối nhiều VPC và mạng tại chỗ, đơn giản hóa kiến trúc mạng phức tạp.
 
-## VPN Connection
+## Chia sẻ VPC
 
-A VPN connection creates a secure tunnel between on-premises environments and the AWS cloud. This ensures the confidentiality and integrity of data transferred between the two environments. To further enhance security, JDBC with SSL encryption can be used for database connections, ensuring secure data transmission over the VPN.
+Với tính năng chia sẻ VPC, được kích hoạt thông qua Trình quản lý truy cập tài nguyên AWS, chủ sở hữu VPC có thể chia sẻ mạng con với các tài khoản AWS khác trong cùng một Tổ chức AWS. Những người tham gia có thể sử dụng mạng con được chia sẻ để tạo và quản lý tài nguyên của họ nhưng không thể xem hoặc sửa đổi tài nguyên của những người tham gia khác.
 
-## Security Groups
+## Nhật ký luồng VPC
 
-A **Security Group** acts as a virtual firewall for instances to control inbound and outbound traffic. It is used to protect Amazon EC2 instances and other AWS resources by defining rules that control the allowed traffic.
+Nhật ký luồng VPC cho phép thu thập thông tin chi tiết về lưu lượng truy cập đến và đi từ các tài nguyên trong VPC. Ví dụ: ghi lại nhật ký luồng cho cụm Amazon RedShift có thể giúp giám sát các hoạt động truyền dữ liệu như lệnh SAO CHÉP và UNLOAD. Các nhật ký này có thể được lưu trữ trong bộ chứa Amazon S3 để phân tích bằng Amazon Athena, cung cấp thông tin chi tiết toàn diện về hoạt động mạng và chuyển động dữ liệu.
 
-- **Stateful**: Security groups are stateful, meaning if a request is allowed in, the response is automatically allowed out, regardless of inbound or outbound rules.
-- **Rules**: Security groups have only **allow** rules. You cannot create a rule that denies traffic; all denied traffic is implicitly dropped.
-- **Default Behavior**: By default, a security group allows all outbound traffic, but no inbound traffic unless explicitly specified.
-- **Association**: You can assign one or more security groups to an instance, and the rules of all associated security groups are evaluated to determine whether traffic is allowed.
-- **Modification**: Security group rules can be modified at any time, and changes are automatically applied to all instances associated with the security group.
+## Kết nối VPN
 
-On the other hand, a **Network Access Control List (ACL)** is an additional layer of security that acts at the subnet level, controlling inbound and outbound traffic for all resources within that subnet.
+Kết nối VPN tạo đường hầm an toàn giữa môi trường tại chỗ và đám mây AWS. Điều này đảm bảo tính bảo mật và toàn vẹn của dữ liệu được truyền giữa hai môi trường. Để tăng cường bảo mật hơn nữa, JDBC với mã hóa SSL có thể được sử dụng cho các kết nối cơ sở dữ liệu, đảm bảo truyền dữ liệu an toàn qua VPN.
 
-### Key Differences
+## Nhóm bảo mật
 
-| Feature                  | **Security Groups**                                | **Network ACLs**                              |
+**Security Group** hoạt động như một tường lửa ảo cho các phiên bản để kiểm soát lưu lượng vào và ra. Nó được sử dụng để bảo vệ các phiên bản Amazon EC2 và các tài nguyên AWS khác bằng cách xác định các quy tắc kiểm soát lưu lượng được phép.
+
+- **Stateful**: Nhóm bảo mật có trạng thái, nghĩa là nếu một yêu cầu được cho phép vào thì phản hồi sẽ tự động được cho phép ra, bất kể quy tắc vào hay ra.
+- **Rules**: Nhóm bảo mật chỉ có các quy tắc ** allow**. Bạn không thể tạo quy tắc từ chối lưu lượng truy cập; tất cả lưu lượng truy cập bị từ chối sẽ bị loại bỏ hoàn toàn.
+- **Hành vi mặc định**: Theo mặc định, nhóm bảo mật cho phép tất cả lưu lượng truy cập đi nhưng không có lưu lượng truy cập vào trừ khi được chỉ định rõ ràng.
+- **Assocation**: Bạn có thể chỉ định một hoặc nhiều nhóm bảo mật cho một phiên bản và các quy tắc của tất cả các nhóm bảo mật liên quan sẽ được đánh giá để xác định xem lưu lượng truy cập có được phép hay không.
+- **Modification**: Quy tắc nhóm bảo mật có thể được sửa đổi bất kỳ lúc nào và các thay đổi sẽ tự động được áp dụng cho tất cả các phiên bản được liên kết với nhóm bảo mật.
+
+Mặt khác, **Network Access Control List (ACL)** là một lớp bảo mật bổ sung hoạt động ở cấp mạng con, kiểm soát lưu lượng truy cập vào và ra cho tất cả các tài nguyên trong mạng con đó.
+
+### Sự khác biệt chính
+
+| Tính năng                  | **Nhóm bảo mật**                                | ** ACL mạng**                              |
 |--------------------------|----------------------------------------------------|------------------------------------------------|
-| **Scope**                | Instance-level                                    | Subnet-level                                  |
-| **Stateful/Stateless**   | Stateful (automatically tracks connection state)   | Stateless (must allow both inbound and outbound traffic) |
-| **Rules**                | Only **allow** rules                               | Both **allow** and **deny** rules              |
-| **Default Behavior**     | Allows all outbound, no inbound unless specified   | Allows all inbound and outbound by default    |
-| **Traffic Evaluation**   | Evaluates all rules from all associated security groups | Evaluates rules based on order of evaluation (first match wins) |
-| **Modification**         | Automatically applies changes to all instances     | Must be updated separately for each subnet    |
-| **Use Case**             | Used to control traffic to individual instances    | Used for additional layer of subnet-level security |
+| **Phạm vi**                | Cấp độ phiên bản                                    | Cấp mạng con                                  |
+| **Trạng thái/Không trạng thái**   | Stateful (tự động theo dõi trạng thái kết nối)   | Không quốc tịch (phải cho phép cả lưu lượng truy cập vào và ra) |
+| **Quy tắc**                | Chỉ các quy tắc ** allow**                               | Cả hai quy tắc ** allow** và ** deny**              |
+| **Hành vi mặc định**     | Cho phép tất cả gửi đi, không gửi vào trừ khi được chỉ định   | Cho phép tất cả các lệnh inbound và outbound theo mặc định    |
+| **Đánh giá lưu lượng**   | Đánh giá tất cả các quy tắc từ tất cả các nhóm bảo mật liên quan | Đánh giá luật theo thứ tự đánh giá (trận đầu thắng) |
+| **Sửa đổi**         | Tự động áp dụng các thay đổi cho tất cả các phiên bản     | Phải được cập nhật riêng cho từng mạng con    |
+| **Trường hợp sử dụng**             | Được sử dụng để kiểm soát lưu lượng truy cập đến các phiên bản riêng lẻ    | Được sử dụng cho lớp bảo mật cấp mạng con bổ sung |

@@ -1,58 +1,68 @@
 # AWS Systems Manager
 
-**AWS Systems Manager** is a comprehensive suite of services that simplifies the management of your AWS resources and applications. It helps automate common tasks like patch management, resource management, and operational troubleshooting. With AWS Systems Manager, you can monitor, maintain, and secure your infrastructure in a streamlined way.
+## Note ôn thi DEA-C01
 
-One of the most important features of AWS Systems Manager is **Parameter Store**, which is a secure and scalable storage solution for managing configuration data, secrets, and application parameters. Parameter Store is widely used for storing sensitive data such as database credentials, API keys, and other configurations that need to be managed securely.
+- **Parameter Store** lưu cấu hình phân cấp như `/prod/pipeline/bucket`; dùng `SecureString` với KMS cho giá trị nhạy cảm. Cấp quyền IAM cho đúng path và quyền KMS khi cần. Dùng Secrets Manager khi bài yêu cầu rotation tích hợp.
+- **Vận hành fleet**: Patch Manager lập lịch/quản lý bản vá; Run Command chạy lệnh trên managed nodes; Session Manager tạo phiên kết nối được quản lý; Automation thực hiện runbook.
+- **Tự kiểm tra.** Glue jobs cần lấy tên bucket khác nhau theo môi trường? Lưu theo path trong Parameter Store và chỉ cấp execution role đọc path tương ứng.
 
-## Patch Manager
+[AWS Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html) · [Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html)
 
-Patch Manager is a feature of AWS Systems Manager that helps you automate the process of patching and maintaining the security compliance of your EC2 instances. It simplifies patch management across your infrastructure by automatically applying patches to your instances based on predefined schedules or on-demand requests.
+---
 
-## Key Features of Parameter Store
+**AWS Systems Manager** là một bộ dịch vụ toàn diện giúp đơn giản hóa việc quản lý các tài nguyên và ứng dụng AWS của bạn. Nó giúp tự động hóa các tác vụ phổ biến như quản lý bản vá, quản lý tài nguyên và xử lý sự cố vận hành. Với AWS Systems Manager, bạn có thể giám sát, duy trì và bảo mật cơ sở hạ tầng của mình một cách hợp lý.
 
-1. **Secure Storage for Configurations and Secrets:**
-   - Parameter Store provides a centralized place to store and manage application configurations, secrets, and environment variables securely.
-   - Sensitive data such as database credentials, API keys, and passwords can be stored with built-in encryption to ensure data confidentiality.
+Một trong những tính năng quan trọng nhất của AWS Systems Manager là **Parameter Store**, đây là giải pháp lưu trữ an toàn và có thể mở rộng để quản lý dữ liệu cấu hình, bí mật và thông số ứng dụng. Parameter Store được sử dụng rộng rãi để lưu trữ dữ liệu nhạy cảm như thông tin xác thực cơ sở dữ liệu, khóa API và các cấu hình khác cần được quản lý an toàn.
 
-2. **Encryption with AWS Key Management Service (KMS):**
-   - Parameter Store allows you to encrypt sensitive parameters using AWS KMS (Key Management Service). This adds an extra layer of security for your configurations and secrets.
-   - You can either use the default AWS KMS key or create and manage your own encryption keys.
+## Trình quản lý bản vá
 
-3. **Version Tracking:**
-   - Parameter Store supports versioning of parameters. This enables you to track changes to your configuration data and retrieve older versions of parameters if necessary.
+Trình quản lý bản vá là một tính năng của AWS Systems Manager giúp bạn tự động hóa quy trình vá lỗi và duy trì sự tuân thủ bảo mật của các phiên bản EC2 của bạn. Nó đơn giản hóa việc quản lý bản vá trên cơ sở hạ tầng của bạn bằng cách tự động áp dụng các bản vá cho phiên bản của bạn dựa trên lịch trình được xác định trước hoặc yêu cầu theo yêu cầu.
 
-4. **IAM (Identity and Access Management) Security:**
-   - You can control access to the stored parameters using AWS IAM policies. This ensures that only authorized users or services can retrieve or modify the parameters, providing fine-grained control over access.
-   - Permissions can be set to restrict who can view or modify specific parameters.
+## Tính năng chính của Parameter Store
 
-5. **Notifications with Amazon EventBridge:**
-   - You can set up notifications for changes to parameters through Amazon EventBridge. This allows you to trigger specific actions or workflows when a parameter is updated or modified.
-   - EventBridge integration helps you automate tasks in response to configuration changes, such as triggering Lambda functions or notifying administrators of changes to critical parameters.
+1. **Lưu trữ an toàn cho cấu hình và bí mật:**
+   - Parameter Store cung cấp một nơi tập trung để lưu trữ và quản lý cấu hình ứng dụng, bí mật và biến môi trường một cách an toàn.
+   - Dữ liệu nhạy cảm như thông tin xác thực cơ sở dữ liệu, khóa API và mật khẩu có thể được lưu trữ bằng mã hóa tích hợp để đảm bảo tính bảo mật dữ liệu.
 
-6. **Integration with AWS CloudFormation:**
-   - Parameter Store integrates with AWS CloudFormation, allowing you to use parameters as inputs for CloudFormation stacks. This enables you to manage parameters as part of your infrastructure as code (IaC) workflows.
+2. **EMã hóa với AWS Key Management Service (KMS):**
+   - Parameter Store cho phép bạn mã hóa các tham số nhạy cảm bằng AWS KMS (Key Management Service). Điều này bổ sung thêm một lớp bảo mật cho cấu hình và bí mật của bạn.
+   - Bạn có thể sử dụng khóa KMS AWS mặc định hoặc tạo và quản lý khóa mã hóa của riêng mình.
 
-### Parameter Policies: Advanced Features
+3. **Theo dõi phiên bản:**
+   - Parameter Store hỗ trợ phiên bản các tham số. Điều này cho phép bạn theo dõi các thay đổi đối với dữ liệu cấu hình của mình và truy xuất các phiên bản tham số cũ hơn nếu cần.
 
-AWS Systems Manager Parameter Store offers **Parameter Policies**, which provide advanced capabilities for managing parameters:
+4. **IAM (Identity and Access Management) Bảo mật:**
+   - Bạn có thể kiểm soát quyền truy cập vào các tham số được lưu trữ bằng chính sách AWS IAM. Điều này đảm bảo rằng chỉ những người dùng hoặc dịch vụ được ủy quyền mới có thể truy xuất hoặc sửa đổi các tham số, cung cấp khả năng kiểm soát chi tiết đối với quyền truy cập.
+   - Quyền có thể được đặt để hạn chế người có thể xem hoặc sửa đổi các tham số cụ thể.
 
-1. **Time-to-Live (TTL) for Parameters:**
-   - Parameter policies allow you to set a TTL (expiration date) on parameters, automatically deleting or requiring an update to sensitive data after a specified period.
-   - This is particularly useful for scenarios where passwords or API keys should expire after a certain time to improve security and reduce the risk of unauthorized access.
+5. **Thông báo với Amazon EventBridge:**
+   - Bạn có thể thiết lập thông báo về những thay đổi đối với các tham số thông qua Amazon EventBridge. Điều này cho phép bạn kích hoạt các hành động hoặc quy trình công việc cụ thể khi một tham số được cập nhật hoặc sửa đổi.
+   - Tích hợp EventBridge giúp bạn tự động hóa các tác vụ để đáp ứng với các thay đổi về cấu hình, chẳng hạn như kích hoạt các chức năng Lambda hoặc thông báo cho quản trị viên về những thay đổi đối với các tham số quan trọng.
 
-2. **Multiple Policies for Parameters:**
-   - You can assign multiple policies to a single parameter. For example, you could set a TTL policy alongside encryption or versioning policies, allowing for more complex control over the lifecycle of your parameters.
+6. **Tích hợp với AWS CloudFormation:**
+   - Parameter Store tích hợp với AWS CloudFormation, cho phép bạn sử dụng các tham số làm đầu vào cho ngăn xếp CloudFormation. Điều này cho phép bạn quản lý các tham số như một phần của cơ sở hạ tầng dưới dạng quy trình làm việc mã (IaC).
 
-3. **Automatic Updates or Deletion:**
-   - When the TTL for a parameter expires, the policy can automatically trigger an action, such as deleting the parameter or forcing an update.
-   - This helps ensure that sensitive information like credentials is regularly updated or removed from the system as needed, enhancing security practices.
+### Chính sách tham số: Tính năng nâng cao
 
-### Common Use Cases for Parameter Store
+AWS Systems Manager Parameter Store cung cấp Chính sách **Parameter**, cung cấp các khả năng nâng cao để quản lý tham số:
 
-- **Storing Sensitive Information:** Use Parameter Store to store database passwords, API keys, and other secrets securely. With optional encryption using KMS, you can ensure that sensitive data is protected both at rest and in transit.
+1. **Thời gian tồn tại (TTL) cho Thông số:**
+   - Chính sách tham số cho phép bạn đặt TTL (ngày hết hạn) trên các tham số, tự động xóa hoặc yêu cầu cập nhật dữ liệu nhạy cảm sau một khoảng thời gian được chỉ định.
+   - Điều này đặc biệt hữu ích trong các tình huống trong đó mật khẩu hoặc khóa API sẽ hết hạn sau một thời gian nhất định để cải thiện tính bảo mật và giảm nguy cơ truy cập trái phép.
 
-- **Configuration Management:** Store configuration data for your applications and retrieve it programmatically, making it easier to manage environment-specific settings (e.g., dev, staging, prod) across different AWS resources.
+2. **Nhiều chính sách dành cho tham số:**
+   - Bạn có thể gán nhiều chính sách cho một tham số. Ví dụ: bạn có thể đặt chính sách TTL cùng với các chính sách mã hóa hoặc lập phiên bản, cho phép kiểm soát phức tạp hơn vòng đời của các tham số.
 
-- **Integration with Automation Services:** Leverage Parameter Store to store input parameters for automated workflows, such as those used in AWS Lambda, AWS CodePipeline, or AWS CloudFormation.
+3. **Tự động cập nhật hoặc xóa:**
+   - Khi TTL cho một tham số hết hạn, chính sách có thể tự động kích hoạt một hành động, chẳng hạn như xóa tham số hoặc buộc cập nhật.
+   - Điều này giúp đảm bảo rằng thông tin nhạy cảm như thông tin xác thực được cập nhật hoặc xóa khỏi hệ thống thường xuyên khi cần, nâng cao các biện pháp bảo mật.
 
-- **Secure Application Settings:** Ensure that only authorized services and users can access specific parameters, leveraging IAM roles and policies to control access. You can also track changes to parameters using versioning and auditing features.
+### Các trường hợp sử dụng phổ biến cho Parameter Store
+
+- **Lưu trữ thông tin nhạy cảm:** Sử dụng Parameter Store để lưu trữ mật khẩu cơ sở dữ liệu, khóa API và các bí mật khác một cách an toàn. Với mã hóa tùy chọn bằng KMS, bạn có thể đảm bảo rằng dữ liệu nhạy cảm được bảo vệ cả khi lưu trữ và truyền tải.
+
+- **Quản lý cấu hình:** Lưu trữ dữ liệu cấu hình cho các ứng dụng của bạn và truy xuất dữ liệu theo chương trình, giúp quản lý các cài đặt dành riêng cho môi trường (ví dụ: nhà phát triển, dàn dựng, sản xuất) trên các tài nguyên AWS khác nhau dễ dàng hơn.
+
+- **Tích hợp với các dịch vụ tự động hóa:** Tận dụng Parameter Store để lưu trữ các tham số đầu vào cho quy trình làm việc tự động, chẳng hạn như các tham số được sử dụng trong AWS Lambda, AWS CodePipeline hoặc AWS CloudFormation.
+
+- **Cài đặt ứng dụng an toàn:** Đảm bảo rằng chỉ những dịch vụ và người dùng được ủy quyền mới có thể truy cập các tham số cụ thể, tận dụng các vai trò và chính sách của IAM để kiểm soát quyền truy cập. Bạn cũng có thể theo dõi các thay đổi đối với các tham số bằng cách sử dụng các tính năng kiểm tra và lập phiên bản.

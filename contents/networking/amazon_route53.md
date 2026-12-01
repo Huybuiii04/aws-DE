@@ -1,76 +1,86 @@
 # Amazon Route 53
 
-Amazon Route 53 is a highly available and scalable Domain Name System (DNS) web service provided by AWS. It is designed to translate human-readable domain names such as `www.example.com` into machine-readable IP addresses like `203.0.113.77`. This translation ensures that users can easily access applications hosted on AWS or anywhere else by simply entering a domain name, instead of remembering complex numerical IP addresses.
+## Note ôn thi DEA-C01
 
-## Record Types and Features
+- **Route 53** phục vụ DNS. Public hosted zone trả lời tên công cộng; private hosted zone cho mạng VPC liên kết. Alias hỗ trợ một số đích AWS và dùng được ở apex; CNAME trỏ tên sang tên khác và không dùng ở apex.
+- **Routing**: weighted chia traffic theo tỷ lệ, latency chọn endpoint theo độ trễ, failover trả primary/secondary theo thiết lập health check. Với hybrid DNS, Resolver inbound nhận truy vấn từ on-prem vào AWS, outbound chuyển truy vấn theo rule tới resolver bên ngoài.
+- **Tự kiểm tra.** App on-prem cần phân giải private zone AWS qua kết nối mạng riêng? Dùng Route 53 Resolver inbound endpoint và cấu hình forwarding từ DNS on-prem.
 
-### CNAME Records
+[Amazon Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html)
 
-A **CNAME** (Canonical Name) record allows you to map one domain name to another. For instance, you might want to map `acme.example.com` to `example.com` or `zenith.example.org`. However, it's important to note that DNS does not allow creating a CNAME record for the **zone apex**, which is the top node of a DNS namespace (e.g., `example.com` itself).
+---
 
-### Alias Records
+Amazon Route 53 là dịch vụ web Hệ thống tên miền (DNS) có tính sẵn sàng cao và có khả năng mở rộng do AWS cung cấp. Nó được thiết kế để dịch các tên miền mà con người có thể đọc được như `www.example.com` thành các địa chỉ IP mà máy có thể đọc được như `203.0.113.77`. Bản dịch này đảm bảo rằng người dùng có thể dễ dàng truy cập các ứng dụng được lưu trữ trên AWS hoặc bất kỳ nơi nào khác bằng cách chỉ cần nhập tên miền, thay vì ghi nhớ các địa chỉ IP số phức tạp.
 
-**Alias records** are an AWS-specific extension of standard DNS functionality, which allow you to route traffic to AWS resources like **Amazon S3 buckets**, **CloudFront distributions**, or other Route 53 records. One of the key benefits of Alias records is that they can be created at the **zone apex** (the root of your domain), which is not possible with CNAME records.
+## Các loại bản ghi và tính năng
 
-For example, you cannot create a CNAME record for `example.com`, but you can create an alias record that routes traffic from `example.com` to a CloudFront distribution. Additionally, Route 53 does not charge for queries made to alias records that route traffic to AWS resources, unlike CNAME records, which incur charges.
+### Bản ghi CNAME
 
-### A Records
+Bản ghi **CNAME** (Tên chuẩn) cho phép bạn ánh xạ tên miền này sang tên miền khác. Ví dụ: bạn có thể muốn ánh xạ `acme.example.com` thành `example.com` hoặc `zenith.example.org`. Tuy nhiên, điều quan trọng cần lưu ý là DNS không cho phép tạo bản ghi CNAME cho **zone apex**, nút trên cùng của không gian tên DNS (ví dụ: chính `example.com`).
 
-**A records** (Address records) are used to map a domain name to an IPv4 address. For example, an A record could map `www.example.com` to the IPv4 address `203.0.113.25`. These records are essential for routing traffic to resources with an IPv4 address.
+### Bản ghi bí danh
 
-### AAAA Records
+Bản ghi **Alias** là phần mở rộng dành riêng cho AWS của chức năng DNS tiêu chuẩn, cho phép bạn định tuyến lưu lượng truy cập đến các tài nguyên AWS như bucket ** Amazon S3**, ** CloudFront phân phối** hoặc các bản ghi Route 53 khác. Một trong những lợi ích chính của bản ghi Bí danh là chúng có thể được tạo tại ** zone apex** (gốc miền của bạn), điều này không thể thực hiện được với bản ghi CNAME.
 
-**AAAA records** are similar to A records but are used to map a domain name to an **IPv6** address. For instance, an AAAA record can be used to map `ipv6.example.com` to the IPv6 address `2001:0db8:85a3:0000:0000:8a2e:0370:7334`. As IPv6 adoption increases, these records are increasingly important for ensuring that resources are accessible over the newer IPv6 network.
+Ví dụ: bạn không thể tạo bản ghi CNAME cho `example.com`, nhưng bạn có thể tạo bản ghi bí danh định tuyến lưu lượng truy cập từ `example.com` đến một CloudFront phân bổ. Ngoài ra, Route 53 không tính phí đối với các truy vấn được thực hiện đối với các bản ghi bí danh định tuyến lưu lượng truy cập đến AWS tài nguyên, không giống như bản ghi CNAME, có tính phí.
 
-## Route 53 DNS Resolver
+### Bản ghi A
 
-In each VPC, Amazon provides a default DNS server known as the **VPC DNS server**, which is responsible for translating domain names into IP addresses for both public and private domains. When DNS resolution is enabled in a VPC, Route 53 Resolver helps translate domain names into IP addresses, allowing instances in the VPC to access both internal and external resources.
+Bản ghi **A** (Bản ghi địa chỉ) được sử dụng để ánh xạ tên miền tới địa chỉ IPv4. Ví dụ: bản ghi A có thể ánh xạ `www.example.com` tới địa chỉ IPv4 `203.0.113.25`. Những bản ghi này rất cần thiết để định tuyến lưu lượng truy cập đến các tài nguyên có địa chỉ IPv4.
 
-For private hosted zones, DNS queries can only be resolved by the VPC DNS server. Therefore, enabling both **DNS support** and **DNS hostnames** is a prerequisite to successfully resolving queries for a private hosted zone.
+### Bản ghi AAAA
 
-## Types of Hosted Zones
+Bản ghi **AAAA** tương tự như bản ghi A nhưng được sử dụng để ánh xạ tên miền tới địa chỉ ** IPv6**. Chẳng hạn, bản ghi AAAA có thể được sử dụng để ánh xạ `ipv6.example.com` tới địa chỉ IPv6 `2001:0db8:85a3:0000:0000:8a2e:0370:7334`. Khi việc áp dụng IPv6 tăng lên, những bản ghi này ngày càng quan trọng để đảm bảo rằng các tài nguyên có thể truy cập được qua mạng IPv6 mới hơn.
 
-Route 53 allows you to create two types of hosted zones: **Public Hosted Zones** and **Private Hosted Zones**.
+## Trình phân giải DNS Route 53
 
-1. **Public Hosted Zones** are used for resolving domain names that are accessible over the internet. A public hosted zone is typically used for managing the domain and routing traffic for domains like `example.com` and its subdomains, such as `www.example.com`. Public hosted zones allow DNS queries from anywhere on the internet.
+Trong mỗi VPC, Amazon cung cấp một máy chủ DNS mặc định được gọi là **VPC máy chủ DNS**, chịu trách nhiệm dịch tên miền thành địa chỉ IP cho cả miền công cộng và riêng tư. Khi độ phân giải DNS được bật trong VPC, Route 53 Trình phân giải giúp dịch tên miền thành địa chỉ IP, cho phép các phiên bản trong VPC để truy cập cả tài nguyên bên trong và bên ngoài.
 
-2. **Private Hosted Zones** are used for managing domain names within one or more Amazon Virtual Private Clouds (VPCs). These zones ensure that only resources within the specified VPC(s) can resolve DNS queries for domain names in the private hosted zone. For example, you might create a private hosted zone for an internal domain like `internal.example.com`, which is used for internal applications not accessible over the internet.
+Đối với các vùng được lưu trữ riêng tư, các truy vấn DNS chỉ có thể được giải quyết bởi máy chủ DNS VPC. Do đó, việc bật cả tên máy chủ **DNS hỗ trợ** và ** DNS** là điều kiện tiên quyết để giải quyết thành công các truy vấn cho vùng được lưu trữ riêng tư.
 
-For a private hosted zone to work properly, the VPC must be configured with two important DNS settings:
+## Các loại vùng được lưu trữ
 
-- `enableDnsHostnames`: Ensures that instances in the VPC get automatically assigned DNS hostnames, such as `ec2-203-0-113-25.compute-1.amazonaws.com`.
-- `enableDnsSupport`: Allows Amazon’s Route 53 Resolver to resolve DNS queries for both internet domain names and internal VPC resources.
+Route 53 cho phép bạn tạo hai loại vùng được lưu trữ: **vùng lưu trữ DNS công khai** và ** vùng lưu trữ DNS riêng**.
 
-## Health Checks and DNS Failover
+1. **Vùng lưu trữ công cộng** được sử dụng để phân giải các tên miền có thể truy cập qua internet. Vùng lưu trữ công khai thường được sử dụng để quản lý miền và định tuyến lưu lượng truy cập cho các miền như `example.com` và các miền phụ của nó, chẳng hạn như `www.example.com`. Các vùng được lưu trữ công khai cho phép truy vấn DNS từ mọi nơi trên internet.
 
-Amazon Route 53 offers **DNS Health Checks** to ensure that traffic is routed only to healthy endpoints. If you have multiple resources performing the same function (e.g., multiple web servers or load balancers), you can configure **DNS Failover** to reroute traffic from unhealthy resources to healthy ones. This is critical for building resilient and highly available applications.
+2. **Khu vực lưu trữ riêng tư** được sử dụng để quản lý tên miền trong một hoặc nhiều Đám mây riêng ảo (VPC) của Amazon. Các vùng này đảm bảo rằng chỉ các tài nguyên trong (các) VPC được chỉ định mới có thể giải quyết các truy vấn DNS cho tên miền trong vùng được lưu trữ riêng. Ví dụ: bạn có thể tạo vùng lưu trữ riêng cho miền nội bộ như `internal.example.com`, được sử dụng cho các ứng dụng nội bộ không thể truy cập qua internet.
 
-- **Active-Passive Failover**: In this configuration, a primary resource handles the majority of traffic, while a secondary resource remains on standby to take over if the primary resource becomes unavailable.
-- **Active-Active Failover**: In this configuration, all resources are active and Route 53 uses health checks to determine if any resource is unhealthy. Traffic is routed only to healthy resources, ensuring minimal disruption.
+Để vùng lưu trữ riêng hoạt động bình thường, VPC phải được định cấu hình bằng hai cài đặt DNS quan trọng:
 
-Route 53 integrates with **Elastic Load Balancing (ELB)** to manage health checks for your resources. If any resource behind the ELB becomes unhealthy, Route 53 automatically redirects traffic away from the failed resource.
+- `enableDnsHostnames`: Đảm bảo rằng các phiên bản trong VPC được tự động gán tên máy chủ DNS, chẳng hạn như `ec2-203-0-113-25.compute-1.amazonaws.com`.
+- `enableDnsSupport`: Cho phép Trình phân giải Route 53 của Amazon giải quyết các truy vấn DNS cho cả tên miền internet và tài nguyên VPC nội bộ.
 
-## Advanced Routing Policies
+## Kiểm tra tình trạng và chuyển đổi dự phòng DNS
 
-Amazon Route 53 offers several advanced routing policies to optimize traffic management and ensure high availability across global applications. These policies include:
+Amazon Route 53 cung cấp Kiểm tra tình trạng **DNS** để đảm bảo rằng lưu lượng truy cập chỉ được định tuyến đến các endpoint lành mạnh. Nếu bạn có nhiều tài nguyên thực hiện cùng một chức năng (ví dụ: nhiều máy chủ web hoặc bộ cân bằng tải), bạn có thể định cấu hình ** DNS Failover** để định tuyến lại lưu lượng truy cập từ tài nguyên không lành mạnh sang tài nguyên lành mạnh. Điều này rất quan trọng để xây dựng các ứng dụng linh hoạt và có tính sẵn sàng cao.
 
-1. **Latency-Based Routing**: This routing policy directs traffic to the AWS region that offers the lowest latency, ensuring that users experience faster response times when accessing your resources.
+- **Chuyển đổi dự phòng chủ động-thụ động**: Trong cấu hình này, tài nguyên chính xử lý phần lớn lưu lượng, trong khi tài nguyên phụ vẫn ở chế độ chờ để tiếp quản nếu tài nguyên chính không khả dụng.
+- **Active-Active Failover**: Trong cấu hình này, tất cả tài nguyên đều đang hoạt động và Route 53 sử dụng kiểm tra tình trạng để xác định xem có tài nguyên nào không tốt hay không. Lưu lượng truy cập chỉ được định tuyến đến các tài nguyên lành mạnh, đảm bảo sự gián đoạn ở mức tối thiểu.
 
-2. **Geolocation Routing**: With geolocation routing, you can route traffic based on the geographic location from which the DNS query originates. This can be useful for localizing content or ensuring compliance with data residency requirements.
+Route 53 tích hợp với **Elastic Load Balancing (ELB)** để quản lý việc kiểm tra tình trạng tài nguyên của bạn. Nếu bất kỳ tài nguyên nào đằng sau ELB trở nên không tốt, Route 53 sẽ tự động chuyển hướng lưu lượng truy cập khỏi tài nguyên bị lỗi.
 
-3. **Geoproximity Routing**: Geoproximity routing allows you to route traffic to resources based on both geographic location and the relative bias you assign to a resource. This can help distribute traffic more evenly or focus traffic on specific regions by adjusting the "bias" value.
+## Chính sách định tuyến nâng cao
 
-4. **Weighted Routing**: This policy lets you define how much traffic is routed to each resource based on a weight value. It is useful for load balancing and can be leveraged to test new versions of applications by routing a small percentage of traffic to the new version while the majority continues to go to the old version.
+Amazon Route 53 cung cấp một số chính sách định tuyến nâng cao để tối ưu hóa quản lý lưu lượng và đảm bảo tính sẵn sàng cao trên các ứng dụng toàn cầu. Những chính sách này bao gồm:
 
-## TTL (Time to Live)
+1. **Định tuyến dựa trên độ trễ**: Chính sách định tuyến này hướng lưu lượng truy cập đến vùng AWS có độ trễ thấp nhất, đảm bảo rằng người dùng có thời gian phản hồi nhanh hơn khi truy cập tài nguyên của bạn.
 
-The **Time to Live (TTL)** setting determines how long DNS resolvers cache a record before querying Route 53 again. A longer TTL can reduce the number of DNS queries, thereby lowering the latency and reducing costs. However, if you need to change a record frequently, a shorter TTL ensures that changes are propagated more quickly across the network.
+2. **Định tuyến vị trí địa lý**: Với định tuyến vị trí địa lý, bạn có thể định tuyến lưu lượng truy cập dựa trên vị trí địa lý mà truy vấn DNS bắt nguồn. Điều này có thể hữu ích cho việc bản địa hóa nội dung hoặc đảm bảo tuân thủ các yêu cầu về nơi lưu trữ dữ liệu.
 
-## DNS Query Forwarding
+3. **ZĐịnh tuyến tiệm cận địa lý**: Định tuyến tiệm cận địa lý cho phép bạn định tuyến lưu lượng truy cập đến các tài nguyên dựa trên cả vị trí địa lý và độ lệch tương đối mà bạn chỉ định cho tài nguyên. Điều này có thể giúp phân phối lưu lượng truy cập đồng đều hơn hoặc tập trung lưu lượng truy cập vào các vùng cụ thể bằng cách điều chỉnh giá trị "độ lệch".
 
-Route 53 allows integration with external DNS resolvers, enabling DNS queries from your VPC to be forwarded to an on-premises network. You can set up **inbound** and **outbound endpoints** for Route 53 Resolver, allowing queries from your on-premises network to be forwarded to Route 53 and vice versa.
+4. **Định tuyến có trọng số**: Chính sách này cho phép bạn xác định lượng lưu lượng truy cập được định tuyến đến từng tài nguyên dựa trên giá trị trọng số. Nó rất hữu ích cho việc cân bằng tải và có thể được tận dụng để thử nghiệm các phiên bản ứng dụng mới bằng cách định tuyến một tỷ lệ nhỏ lưu lượng truy cập sang phiên bản mới trong khi phần lớn lưu lượng truy cập tiếp tục chuyển sang phiên bản cũ.
 
-- **Inbound Endpoints**: These allow DNS queries from on-premises DNS resolvers to be forwarded to Route 53.
-- **Outbound Endpoints**: These allow DNS queries from Route 53 to be forwarded to external DNS resolvers on your on-premises network.
+## TTL (Thời gian để sống)
 
-To configure DNS query forwarding, you can set up **Resolver rules** to specify the domain names to forward (such as `example.com`) and the target DNS resolvers.
+Cài đặt **Time to Live (TTL)** xác định khoảng thời gian mà trình phân giải DNS lưu vào bộ đệm một bản ghi trước khi truy vấn lại Route 53. TTL dài hơn có thể giảm số lượng truy vấn DNS, do đó giảm độ trễ và giảm chi phí. Tuy nhiên, nếu bạn cần thay đổi bản ghi thường xuyên, TTL ngắn hơn sẽ đảm bảo rằng các thay đổi được truyền đi nhanh hơn trên mạng.
+
+## Chuyển tiếp truy vấn DNS
+
+Route 53 cho phép tích hợp với các trình phân giải DNS bên ngoài, cho phép các truy vấn DNS từ VPC của bạn được chuyển tiếp tới mạng tại chỗ. Bạn có thể thiết lập **inbound** và ** điểm cuối đi ra** cho Trình giải quyết Route 53, cho phép chuyển tiếp các truy vấn từ mạng tại chỗ của bạn tới Route 53 và ngược lại.
+
+- **Điểm cuối trong nước**: Điều này cho phép các truy vấn DNS từ trình phân giải DNS tại chỗ được chuyển tiếp đến Route 53.
+- **Điểm cuối bên ngoài**: Điều này cho phép các truy vấn DNS từ Route 53 được chuyển tiếp đến các trình phân giải DNS bên ngoài trên mạng tại chỗ của bạn.
+
+Để định cấu hình chuyển tiếp truy vấn DNS, bạn có thể thiết lập quy tắc **Resolver** để chỉ định tên miền cần chuyển tiếp (chẳng hạn như `example.com`) và trình phân giải DNS mục tiêu.

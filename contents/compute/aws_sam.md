@@ -1,68 +1,78 @@
 # AWS Serverless Application Model (AWS SAM)
 
-The AWS Serverless Application Model (AWS SAM) is an open-source framework designed for building serverless applications using Infrastructure as Code (IaC). It simplifies the creation, configuration, and deployment of serverless resources such as AWS Lambda functions, API Gateway endpoints, and DynamoDB tables, using a shorthand YAML syntax. SAM abstracts complex AWS CloudFormation resources into simple, concise definitions, streamlining the serverless development lifecycle.
+## Note ôn thi DEA-C01
 
-## AWS SAM Features
+- **Chọn AWS SAM** để khai báo Lambda, API và event source bằng template serverless rút gọn. SAM transform mở rộng thành CloudFormation; template cũng dùng được resource CloudFormation thường như S3 bucket.
+- **Luồng làm việc**: `sam build` chuẩn bị artifact, `sam local invoke` thử Lambda cục bộ, `sam deploy` triển khai stack. Alias và cấu hình deployment preference hỗ trợ dịch chuyển traffic qua CodeDeploy.
+- **Tự kiểm tra.** Muốn version hóa hạ tầng Lambda và S3 trigger rồi triển khai bằng template? Dùng SAM.
 
-- **Shorthand YAML Syntax**: AWS SAM simplifies the process of defining serverless resources using a shorthand syntax, enabling faster deployment and easier management of serverless applications.
+[AWS SAM](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html)
 
-- **CloudFormation Compatibility**: While SAM simplifies the declaration of serverless resources, it is fully compatible with AWS CloudFormation. It supports all CloudFormation features, including Outputs, Mappings, Parameters, and Resources.
+---
 
-- **Supports Lambda Deployment with CodeDeploy**: SAM can integrate with **AWS CodeDeploy** for deploying Lambda functions, providing enhanced version management and deployment strategies, such as blue/green deployments.
+AWS Serverless Application Model (AWS SAM) là một khung nguồn mở được thiết kế để xây dựng các ứng dụng serverless sử dụng Cơ sở hạ tầng dưới dạng Mã (IaC). Nó đơn giản hóa việc tạo, cấu hình và triển khai các tài nguyên serverless như hàm AWS Lambda, endpoint API Gateway và bảng DynamoDB bằng cách sử dụng cú pháp YAML tốc ký. SAM tóm tắt các tài nguyên AWS CloudFormation phức tạp thành các định nghĩa đơn giản, ngắn gọn, hợp lý hóa vòng đời phát triển serverless.
 
-- **AWS SAM Accelerate**: This feature reduces latency during the deployment process by optimizing the transfer of resources to AWS. It helps speed up the development cycle by providing faster deployments, particularly in iterative development environments.
+## Tính năng AWS SAM
 
-- **AWS SAM CLI (Command Line Interface)**: A tool that helps developers build, test, and deploy serverless applications locally and on AWS. The CLI simulates the AWS runtime environment on your local machine, enabling you to test Lambda functions and API Gateway calls without deploying them first.
+- **Shorthand YAML Syntax**: AWS SAM đơn giản hóa quy trình xác định tài nguyên serverless bằng cú pháp tốc ký, cho phép triển khai nhanh hơn và quản lý các ứng dụng serverless dễ dàng hơn.
 
-- **AWS SAM Project**: The application directory created by running `sam init`. This directory contains the **SAM template** (YAML file), the core configuration for defining serverless resources, along with other files like function code and configuration settings.
+- **CloudFormation Khả năng tương thích**: Mặc dù SAM đơn giản hóa việc khai báo tài nguyên serverless nhưng nó hoàn toàn tương thích với AWS CloudFormation. Nó hỗ trợ tất cả các tính năng của CloudFormation, bao gồm Đầu ra, Ánh xạ, Tham số và Tài nguyên.
 
-## AWS SAM Services Integration
+- **Hỗ trợ triển khai Lambda với CodeDeploy**: SAM có thể tích hợp với ** AWS CodeDeploy** để triển khai các chức năng Lambda, cung cấp các chiến lược triển khai và quản lý phiên bản nâng cao, chẳng hạn như triển khai xanh lam/xanh lục.
 
-AWS SAM works seamlessly with several AWS services to help you build, deploy, and manage serverless applications. These services include:
+- **AWS SAM Tăng tốc**: Tính năng này giúp giảm độ trễ trong quá trình triển khai bằng cách tối ưu hóa việc chuyển tài nguyên sang AWS. Nó giúp tăng tốc chu kỳ phát triển bằng cách cung cấp khả năng triển khai nhanh hơn, đặc biệt là trong môi trường phát triển lặp lại.
+
+- **AWS SAM CLI (Giao diện dòng lệnh)**: Một công cụ giúp các nhà phát triển xây dựng, thử nghiệm và triển khai các ứng dụng serverless cục bộ và trên AWS. CLI mô phỏng môi trường thời gian chạy AWS trên máy cục bộ của bạn, cho phép bạn kiểm tra các chức năng Lambda và các lệnh gọi API Gateway mà không cần triển khai chúng trước.
+
+- **AWS SAM Project**: Thư mục ứng dụng được tạo bằng cách chạy `sam init`. Thư mục này chứa mẫu **SAM** (tệp YAML), cấu hình cốt lõi để xác định tài nguyên serverless, cùng với các tệp khác như mã chức năng và cài đặt cấu hình.
+
+## Tích hợp dịch vụ AWS SAM
+
+AWS SAM hoạt động liền mạch với một số dịch vụ AWS để giúp bạn xây dựng, triển khai và quản lý các ứng dụng serverless. Những dịch vụ này bao gồm:
 
 - AWS Lambda, Amazon API Gateway, Amazon DynamoDB, AWS Step Functions, Amazon S3, Amazon SNS, Amazon SQS, Amazon EventBridge, Amazon Kinesis, AWS CloudFormation, AWS CodeDeploy, AWS IAM.
 
-## How AWS SAM Works
+## AWS SAM hoạt động như thế nào
 
-The AWS SAM workflow involves several key steps:
+Quy trình làm việc AWS SAM bao gồm một số bước chính:
 
-- **Write Lambda Code**: Start by writing the function code that AWS Lambda will execute upon invocation. This could be any supported language, such as Python, Node.js, or Java.
+- **Write Lambda Code**: Bắt đầu bằng cách viết mã chức năng mà AWS Lambda sẽ thực thi khi gọi. Đây có thể là bất kỳ ngôn ngữ được hỗ trợ nào, chẳng hạn như Python, Node.js hoặc Java.
 
-- **Define Resources**: Declare your serverless application’s resources, including Lambda functions, API Gateway APIs, DynamoDB tables, and other AWS services, in a **SAM template**. This YAML file provides a simplified syntax for defining the resources compared to AWS CloudFormation.
+- **Xác định tài nguyên**: Khai báo tài nguyên của ứng dụng phi máy chủ của bạn, bao gồm các hàm Lambda, API API Gateway, bảng DynamoDB và các dịch vụ AWS khác, trong mẫu ** SAM**. Tệp YAML này cung cấp cú pháp đơn giản hóa để xác định tài nguyên so với AWS CloudFormation.
 
-- **Build the Application**: Run `sam build` in your project directory. This command processes the SAM template and the Lambda function code, packaging them along with any dependencies into a deployable package.
+- **Xây dựng ứng dụng**: Chạy `sam build` trong thư mục dự án của bạn. Lệnh này xử lý mẫu SAM và mã hàm Lambda, đóng gói chúng cùng với mọi phần phụ thuộc vào một gói có thể triển khai.
 
-- **Deploy the Application**: Use `sam deploy` to deploy the application. SAM CLI uploads your application to **S3**, creates a **CloudFormation Change Set**, and applies it to create or update the necessary stack based on the resources specified in your SAM template.
+- **Triển khai ứng dụng**: Sử dụng `sam deploy` để triển khai ứng dụng. SAM CLI tải ứng dụng của bạn lên **S3**, tạo ** CloudFormation Thay đổi Set** và áp dụng nó để tạo hoặc cập nhật ngăn xếp cần thiết dựa trên các tài nguyên được chỉ định trong mẫu SAM của bạn.
 
-## Key Benefits of AWS SAM
+## Lợi ích chính của AWS SAM
 
-- **Local Testing**: SAM allows developers to test their Lambda functions locally before deployment. With the `sam local invoke` command, SAM CLI creates a Docker container that simulates the AWS Lambda execution environment, ensuring your function works as expected before deployment.
+- **Thử nghiệm cục bộ**: SAM cho phép các nhà phát triển thử nghiệm cục bộ các chức năng Lambda của họ trước khi triển khai. Với lệnh `sam local invoke`, SAM CLI tạo vùng chứa Docker mô phỏng môi trường thực thi AWS Lambda, đảm bảo chức năng của bạn hoạt động như mong đợi trước khi triển khai.
 
-- **Local API Gateway Testing**: You can test API Gateway endpoints locally with the `sam local start-api` command. This command runs a local version of API Gateway, allowing you to interact with your Lambda functions as if they were deployed.
+- Kiểm tra **Local API Gateway**: Bạn có thể kiểm tra cục bộ các endpoint API Gateway bằng lệnh `sam local start-api`. Lệnh này chạy phiên bản cục bộ của API Gateway, cho phép bạn tương tác với các chức năng Lambda của mình như thể chúng đã được triển khai.
 
-- **Faster Development with `sam sync`**: SAM’s new **`sam sync`** feature accelerates development by synchronizing local code changes to the cloud environment without triggering a full deployment cycle. Unlike other tools, **`sam sync`** updates your Lambda functions directly, bypassing CloudFormation and only syncing the code changes, which reduces latency and speeds up iteration.
+- **Phát triển nhanh hơn với `sam sync`**: Tính năng **`sam sync`** mới của SAM giúp tăng tốc quá trình phát triển bằng cách đồng bộ hóa các thay đổi mã cục bộ với môi trường đám mây mà không cần kích hoạt chu kỳ triển khai đầy đủ. Không giống như các công cụ khác, **`sam sync`** cập nhật trực tiếp các chức năng Lambda của bạn, bỏ qua CloudFormation và chỉ đồng bộ hóa các thay đổi mã, giúp giảm độ trễ và tăng tốc độ lặp lại.
 
-## Debugging and Development Tools
+## Công cụ gỡ lỗi và phát triển
 
-- **SAM CLI Debugging**: AWS SAM CLI provides tools for local debugging of Lambda functions. By simulating the Lambda runtime environment on your local machine, it allows developers to troubleshoot issues before deployment.
+- **SAM CLI Gỡ lỗi**: AWS SAM CLI cung cấp các công cụ để gỡ lỗi cục bộ các chức năng Lambda. Bằng cách mô phỏng môi trường thời gian chạy Lambda trên máy cục bộ của bạn, nó cho phép các nhà phát triển khắc phục sự cố trước khi triển khai.
 
-- **Step-through Debugging**: Using **AWS Toolkits** (available for IDEs like **Visual Studio Code, PyCharm, IntelliJ,** and **AWS Cloud9**), developers can step through their code during execution, set breakpoints, and inspect variables, making debugging easier.
+- **Gỡ lỗi từng bước**: Sử dụng ** AWS Bộ công cụ** (có sẵn cho các IDE như ** Visual Studio Code, PyCharm, IntelliJ,** và ** AWS Cloud9**), các nhà phát triển có thể thực hiện các bước của họ mã trong khi thực thi, đặt điểm ngắt và kiểm tra các biến, giúp việc gỡ lỗi trở nên dễ dàng hơn.
 
-- **Supported IDEs**: AWS Toolkits for **Visual Studio Code**, **JetBrains**, **PyCharm**, and **IntelliJ** enable building, testing, debugging, deploying, and invoking Lambda functions directly within your IDE. These integrations make serverless application development more efficient and easier to manage.
+- **IDE được hỗ trợ**: Bộ công cụ AWS dành cho ** Visual Studio Code**, ** JetBrains**, ** PyCharm** và ** IntelliJ** cho phép xây dựng, thử nghiệm, gỡ lỗi, triển khai và gọi các hàm Lambda trực tiếp trong IDE của bạn. Những tích hợp này giúp việc phát triển ứng dụng serverless trở nên hiệu quả hơn và dễ quản lý hơn.
 
-## Comparision
+## So sánh
 
-| Feature                        | AWS SAM                                      | AWS CDK                                      | AWS CloudFormation                              |
+| Tính năng                        | AWS SAM                                      | AWS CDK                                      | AWS CloudFormation                              |
 |--------------------------------|----------------------------------------------|----------------------------------------------|------------------------------------------------|
-| **Abstraction Level**          | High-level abstraction for serverless apps.  | High-level programming model using languages | Low-level infrastructure as code (IaC)        |
-| **Focus Area**                 | Serverless applications (Lambda, API Gateway, etc.) | General-purpose infrastructure, supports all AWS services | General-purpose infrastructure, supports all AWS services |
-| **Syntax/Language**            | YAML (simplified CloudFormation)             | Programming languages (TypeScript, Python, Java, etc.) | YAML or JSON (CloudFormation templates)         |
-| **Deployment Process**         | `sam build` to process code and prepare deployment, `sam deploy` to deploy | `cdk synth` generates CloudFormation, `cdk deploy` to deploy | Manually write and deploy YAML/JSON templates |
-| **Local Development & Testing**| `sam local invoke` for testing Lambda locally in a Docker container | No built-in local testing support, but integrates with other tools | No built-in local testing; requires deployment to AWS |
-| **Flexibility**                | Limited to serverless use cases              | Highly flexible, supports all AWS resources   | Fully flexible, supports all AWS resources     |
-| **Learning Curve**             | Easy for serverless apps, simplified syntax  | Steeper, requires programming knowledge       | Steepest, requires understanding of YAML/JSON and all AWS resources |
-| **Configuration**              | Simplified YAML configuration                | Code-based configuration with programming features (loops, conditionals) | Verbose YAML/JSON configuration                |
-| **Use Case**                   | Best for serverless workloads (Lambda, API Gateway, DynamoDB) | Best for complex, flexible, and dynamic infrastructure | Best for any AWS infrastructure, including complex setups |
-| **Local Testing**              | Yes, with `sam local invoke`                 | Limited, requires external tools             | No built-in support for local testing          |
-| **Versioning and Updates**     | Supports versioning of serverless resources  | Allows easy versioning and reuse of resources | Supports versioning through CloudFormation stacks |
-| **Ease of Use**                | Simplified, specifically for serverless apps | More flexible, requires coding skills         | Detailed but requires more effort and understanding |
+| **AMức độ trừu tượng**          | Tính trừu tượng cấp cao cho các ứng dụng serverless.  | Mô hình lập trình cấp cao sử dụng ngôn ngữ | Cơ sở hạ tầng cấp thấp dưới dạng mã (IaC)        |
+| **Khu vực tập trung**                 | Các ứng dụng serverless (Lambda, API Gateway, v.v.) | Cơ sở hạ tầng đa năng, hỗ trợ tất cả các dịch vụ AWS | Cơ sở hạ tầng đa năng, hỗ trợ tất cả các dịch vụ AWS |
+| **Cú pháp/Ngôn ngữ**            | YAML (CloudFormation đơn giản hóa)             | Ngôn ngữ lập trình (TypeScript, Python, Java, v.v.) | YAML hoặc JSON (mẫu CloudFormation)         |
+| **Quy trình triển khai**         | `sam build` để xử lý mã và chuẩn bị triển khai, `sam deploy` để triển khai | `cdk synth` tạo CloudFormation, `cdk deploy` để triển khai | Viết và triển khai các mẫu YAML/JSON theo cách thủ công |
+| **Phát triển & thử nghiệm cục bộ**| `sam local invoke` để thử nghiệm Lambda cục bộ trong vùng chứa Docker | Không có hỗ trợ thử nghiệm cục bộ tích hợp nhưng tích hợp với các công cụ khác | Không có thử nghiệm cục bộ tích hợp; yêu cầu triển khai tới AWS |
+| **Tính linh hoạt**                | Giới hạn ở các trường hợp sử dụng serverless              | Tính linh hoạt cao, hỗ trợ mọi tài nguyên AWS   | Hoàn toàn linh hoạt, hỗ trợ tất cả tài nguyên AWS     |
+| **Đường cong học tập**             | Dễ dàng cho các ứng dụng serverless, cú pháp đơn giản hóa  | Dốc hơn, yêu cầu kiến thức lập trình       | Dốc nhất, yêu cầu hiểu biết về YAML/JSON và tất cả tài nguyên AWS |
+| **Cấu hình**              | Cấu hình YAML được đơn giản hóa                | Cấu hình dựa trên mã với các tính năng lập trình (vòng lặp, điều kiện) | Cấu hình YAML/JSON chi tiết                |
+| **Trường hợp sử dụng**                   | Tốt nhất cho workload serverless (Lambda, API Gateway, DynamoDB) | Tốt nhất cho cơ sở hạ tầng phức tạp, linh hoạt và năng động | Tốt nhất cho mọi cơ sở hạ tầng AWS, bao gồm cả các thiết lập phức tạp |
+| **Thử nghiệm cục bộ**              | Có, với `sam local invoke`                 | Hạn chế, yêu cầu các công cụ bên ngoài             | Không có hỗ trợ tích hợp cho thử nghiệm cục bộ          |
+| **Phiên bản và cập nhật**     | Hỗ trợ phiên bản tài nguyên serverless  | Cho phép dễ dàng tạo phiên bản và tái sử dụng tài nguyên | Hỗ trợ tạo phiên bản thông qua ngăn xếp CloudFormation |
+| **Dễ sử dụng**                | Đơn giản hóa, đặc biệt dành cho các ứng dụng serverless | Linh hoạt hơn, đòi hỏi kỹ năng mã hóa         | Chi tiết nhưng đòi hỏi nhiều nỗ lực và hiểu biết hơn |

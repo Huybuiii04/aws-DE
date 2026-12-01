@@ -1,60 +1,70 @@
 # AWS Application Migration Service (MGN)
 
-AWS Application Migration Service (MGN) is a highly automated **lift-and-shift (rehost)** solution that simplifies, accelerates, and reduces the cost of migrating applications to AWS. It is designed to seamlessly migrate a large number of **physical, virtual, or cloud servers** without introducing compatibility issues, causing performance disruptions, or requiring long cutover windows.
+## Note ôn thi DEA-C01
 
-MGN works by replicating source servers into your AWS account, automatically converting and launching these servers on AWS. Once the migration is complete, organizations can immediately benefit from the cost savings, enhanced productivity, resilience, and agility that come with operating in the cloud. Moreover, after migration, businesses can leverage AWS services to **replatform** or **refactor** their applications, making **lift-and-shift** a fast and effective pathway to modernization.
+- **Chọn AWS Transform MGN** (tên cũ AWS Application Migration Service) khi cần rehost server lên EC2 với ít sửa ứng dụng. Agent sao chép block vào staging area; test launch xác minh hệ thống, cutover chuyển hệ thống đang phục vụ sang AWS.
+- **Phân biệt**: Discovery lập bản đồ trước migration. MGN di chuyển cả server. DMS chuyển dữ liệu database/full load/CDC; DataSync sao chép file/object.
+- **Tự kiểm tra.** Cần chuyển nguyên máy chủ có ứng dụng cũ, chạy thử trước và giảm downtime cutover? Chọn MGN, đồng bộ nguồn và test launch trước khi chuyển traffic.
 
-## Key Features and Capabilities
+[Application Migration Service](https://docs.aws.amazon.com/mgn/latest/ug/what-is-mgn.html)
 
-### 1. Lift-and-Shift (Rehost) Migration
+---
 
-AWS Application Migration Service specializes in lift-and-shift migrations, providing a streamlined process to migrate applications without requiring code changes or significant reengineering efforts.
+AWS Application Migration Service (MGN) là giải pháp ** nâng và dịch chuyển (lưu trữ lại) ** tự động hóa cao giúp đơn giản hóa, tăng tốc và giảm chi phí di chuyển ứng dụng sang AWS. Nó được thiết kế để di chuyển liền mạch một số lượng lớn ** máy chủ vật lý, ảo hoặc đám mây** mà không gây ra các vấn đề tương thích, gây gián đoạn hiệu suất hoặc yêu cầu thời gian chuyển đổi dài.
 
-- Simplifies the migration of applications to AWS by rehosting them directly.
-- Ensures compatibility with AWS environments while minimizing manual intervention.
+MGN hoạt động bằng cách sao chép các máy chủ nguồn vào tài khoản AWS của bạn, tự động chuyển đổi và khởi chạy các máy chủ này trên AWS. Sau khi quá trình di chuyển hoàn tất, các tổ chức có thể ngay lập tức hưởng lợi từ việc tiết kiệm chi phí, nâng cao năng suất, khả năng phục hồi và tính linh hoạt khi vận hành trên đám mây. Hơn nữa, sau khi di chuyển, các doanh nghiệp có thể tận dụng các dịch vụ AWS cho **replatform** hoặc ** refactor** cho ứng dụng của họ, biến ** lift-and-shift** trở thành con đường hiện đại hóa nhanh chóng và hiệu quả.
 
-### 2. Source Server Replication
+## Các tính năng và khả năng chính
 
-MGN replicates source servers, whether physical, virtual, or cloud-based, into your AWS account. It supports:
+### 1. Di chuyển nâng và thay đổi (Rehost)
 
-- **Automatic server conversion**, ensuring migrated servers run natively on AWS.
-- A **wide range of platforms**, operating systems, and databases, making it versatile for various enterprise environments.
+AWS Application Migration Service chuyên về di chuyển nâng và dịch chuyển, cung cấp một quy trình hợp lý để di chuyển các ứng dụng mà không yêu cầu thay đổi mã hoặc nỗ lực tái cấu trúc đáng kể.
 
-### 3. Minimal Downtime and Reduced Costs
+- Đơn giản hóa việc di chuyển các ứng dụng sang AWS bằng cách lưu trữ lại chúng trực tiếp.
+- Đảm bảo khả năng tương thích với môi trường AWS đồng thời giảm thiểu sự can thiệp thủ công.
 
-- MGN ensures **minimal disruption** to ongoing operations during migration by maintaining a low cutover window.
-- Automates repetitive and time-consuming tasks, reducing the **costs** associated with manual migration processes.
+### 2. Sao chép máy chủ nguồn
 
-### 4. Post-Migration Modernization
+MGN sao chép các máy chủ nguồn, dù là vật lý, ảo hay dựa trên đám mây, vào tài khoản AWS của bạn. Nó hỗ trợ:
 
-Once applications are running on AWS, MGN enables organizations to:
+- **Chuyển đổi máy chủ tự động**, đảm bảo các máy chủ được di chuyển chạy nguyên bản trên AWS.
+- **Có nhiều nền tảng**, hệ điều hành và cơ sở dữ liệu, khiến nó trở nên linh hoạt trong nhiều môi trường doanh nghiệp khác nhau.
 
-- Leverage AWS services for **modernization**.
-- **Replatform** or **refactor** applications quickly and efficiently to take full advantage of the cloud's capabilities.
+### 3. Thời gian ngừng hoạt động tối thiểu và giảm chi phí
 
-## Comparison with AWS Application Discovery Service
+- MGN đảm bảo **gián đoạn tối thiểu** đối với các hoạt động đang diễn ra trong quá trình di chuyển bằng cách duy trì khoảng thời gian chuyển đổi thấp.
+- Tự động hóa các tác vụ lặp đi lặp lại và tốn thời gian, giảm **costs** liên quan đến quá trình di chuyển thủ công.
 
-While both AWS Application Migration Service and **AWS Application Discovery Service** support the migration journey, their roles are distinct:
+### 4. Hiện đại hóa sau di cư
 
-| Feature                         | AWS Application Migration Service (MGN)        | AWS Application Discovery Service                 |
+Khi các ứng dụng đang chạy trên AWS, MGN cho phép các tổ chức:
+
+- Tận dụng các dịch vụ AWS cho **hiện đại hóa**.
+- Các ứng dụng **Replatform** hoặc ** refactor** một cách nhanh chóng và hiệu quả để tận dụng tối đa khả năng của đám mây.
+
+## So sánh với AWS Application Discovery Service
+
+Mặc dù cả AWS Application Migration Service và **AWS Application Discovery Service** đều hỗ trợ hành trình di chuyển nhưng vai trò của chúng rất khác biệt:
+
+| Tính năng                         | AWS Application Migration Service (MGN)        | AWS Application Discovery Service                 |
 |---------------------------------|------------------------------------------------|--------------------------------------------------|
-| **Primary Focus**               | Actual migration of applications and servers   | Planning phase of migrations                     |
-| **Purpose**                     | Automates lift-and-shift migrations            | Discovers and collects information about on-premises environments |
-| **Capabilities**                | Rehosting applications without compatibility issues | Collecting server specs, network dependencies, and performance data |
-| **Output**                      | AWS-hosted servers ready for operation         | Insights for detailed migration planning         |
+| **Tiêu điểm chính**               | Di chuyển thực tế các ứng dụng và máy chủ   | Giai đoạn lập kế hoạch di cư                     |
+| **Mục đích**                     | Tự động hóa việc di chuyển thang máy và dịch chuyển            | Khám phá và thu thập thông tin về môi trường tại chỗ |
+| **Khả năng**                | Lưu trữ lại các ứng dụng mà không có vấn đề tương thích | Thu thập thông số kỹ thuật của máy chủ, phụ thuộc mạng và dữ liệu hiệu suất |
+| **Đầu ra**                      | Máy chủ được lưu trữ trên AWS sẵn sàng hoạt động         | Thông tin chuyên sâu để lập kế hoạch di chuyển chi tiết         |
 
-MGN focuses on the execution phase, ensuring a smooth transition of workloads into AWS, while Application Discovery Service emphasizes the planning phase by gathering critical data.
+MGN tập trung vào giai đoạn thực thi, đảm bảo chuyển đổi suôn sẻ workload sang AWS, trong khi Application Discovery Service nhấn mạnh giai đoạn lập kế hoạch bằng cách thu thập dữ liệu quan trọng.
 
-## Use Cases
+## Trường hợp sử dụng
 
-### 1. Migrating Legacy Applications
+### 1. Di chuyển các ứng dụng cũ
 
-Organizations with legacy applications can use MGN to rehost these applications on AWS with minimal changes, reducing the risks associated with re-engineering efforts.
+Các tổ chức có ứng dụng cũ có thể sử dụng MGN để lưu trữ lại các ứng dụng này trên AWS với những thay đổi tối thiểu, giảm rủi ro liên quan đến nỗ lực tái thiết kế.
 
-### 2. Large-Scale Migrations
+### 2. Di cư quy mô lớn
 
-MGN is ideal for enterprises migrating a large number of servers, offering automated tools to simplify the process and reduce errors.
+MGN lý tưởng cho các doanh nghiệp di chuyển một số lượng lớn máy chủ, cung cấp các công cụ tự động để đơn giản hóa quy trình và giảm thiểu lỗi.
 
-### 3. Disaster Recovery and Resilience
+### 3. Phục hồi và phục hồi sau thảm họa
 
-By moving applications to AWS, businesses can enhance disaster recovery capabilities and resilience while maintaining low downtime during migration.
+Bằng cách di chuyển các ứng dụng sang AWS, doanh nghiệp có thể nâng cao khả năng khắc phục thảm họa và khả năng phục hồi trong khi vẫn duy trì thời gian ngừng hoạt động thấp trong quá trình di chuyển.

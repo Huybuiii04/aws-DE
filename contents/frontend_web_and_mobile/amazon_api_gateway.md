@@ -1,94 +1,104 @@
 # Amazon API Gateway
 
-Amazon API Gateway is a fully managed service that makes it easy for developers to create, publish, maintain, monitor, and secure APIs at any scale. APIs act as the "front door" for applications to access data, business logic, or functionality from backend services. API Gateway enables you to create **RESTful APIs** and **WebSocket APIs** for real-time, two-way communication applications.
+## Note ôn thi DEA-C01
 
-API Gateway supports both **containerized** and **serverless** workloads, making it a versatile choice for a wide range of applications. With API Gateway, you can quickly build and manage scalable and secure APIs with minimal effort.
+- **Chọn API Gateway** để nhận dữ liệu qua API HTTP đồng bộ rồi chuyển đến Lambda, HTTP backend hoặc AWS service integration hỗ trợ. WebSocket dùng cho giao tiếp hai chiều. Khi cần hấp thụ burst, gửi xuống SQS/Kinesis thay vì bắt request chờ ETL.
+- **Bảo vệ và vận hành**: dùng IAM, JWT/Cognito hoặc authorizer tùy loại API. API key REST phục vụ nhận diện consumer và usage plan, cần cơ chế xác thực riêng. Dùng throttling và CloudWatch metrics/logs; caching/canary phụ thuộc loại API.
+- **Tự kiểm tra.** Đối tác gửi event qua HTTP, backend xử lý chậm và tải tăng đột ngột? Nhận qua API Gateway, xác thực và đệm qua queue/stream phù hợp.
 
-## API Management and Routing
+[Amazon API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html)
 
-- **Data Ingestion**: API Gateway serves as the entry point for routing incoming data to backend services like **AWS Lambda**, **Amazon Kinesis**, or other AWS services.
-- **RESTful & WebSocket APIs**: You can create both **RESTful APIs** for traditional HTTP-based communication and **WebSocket APIs** for real-time applications that require bi-directional communication.
-- **Serverless & Containerized Workloads**: API Gateway integrates seamlessly with serverless technologies like AWS Lambda, as well as with containerized workloads, making it flexible for a variety of architectures.
+---
 
-## Security and Authentication
+Amazon API Gateway là dịch vụ được quản lý hoàn toàn giúp nhà phát triển dễ dàng tạo, xuất bản, duy trì, giám sát và bảo mật API ở mọi quy mô. API hoạt động như "cửa trước" để các ứng dụng truy cập dữ liệu, logic nghiệp vụ hoặc chức năng từ các dịch vụ phụ trợ. API Gateway cho phép bạn tạo các API **RESTful** và ** WebSocket API** cho các ứng dụng giao tiếp hai chiều, thời gian thực.
 
-- **Authentication & Authorization**: API Gateway offers built-in support for managing authentication and authorization. You can integrate it with **AWS IAM**, **Cognito User Pools**, and **Lambda Authorizers** for securing your APIs.
-- **API Keys**: API Gateway allows you to create and manage API keys for controlling access to your APIs.
-- **Throttling**: API Gateway provides the ability to throttle requests to prevent your backend from being overwhelmed. It uses a **token bucket algorithm** to limit both steady-state request rates and burst requests.
+API Gateway hỗ trợ cả workload **containerized** và ** serverless**, khiến nó trở thành lựa chọn linh hoạt cho nhiều ứng dụng. Với API Gateway, bạn có thể nhanh chóng xây dựng và quản lý các API bảo mật và có thể mở rộng mà không tốn nhiều công sức.
 
-## Caching and Performance Optimization
+## Quản lý và định tuyến API
 
-- **API Caching**: You can enable **caching** in Amazon API Gateway to store responses from your API endpoints. This reduces the number of requests made to the backend, improving the **latency** of API calls and the overall performance.
-  - **Time-to-Live (TTL)**: You can set the **TTL** for cached responses, with the default being **300 seconds**. The maximum TTL is **3600 seconds**, and setting TTL to **0** disables caching.
-  - **Cache Efficiency**: By caching responses, you reduce load on the backend, improve response times, and lower operational costs.
+- **Data Ingestion**: API Gateway đóng vai trò là điểm truy cập để định tuyến dữ liệu đến tới các dịch vụ phụ trợ như ** AWS Lambda**, ** Amazon Kinesis** hoặc các dịch vụ AWS khác.
+- **RESTful & API WebSocket**: Bạn có thể tạo cả API ** RESTful** cho giao tiếp dựa trên HTTP truyền thống và API ** WebSocket** cho các ứng dụng thời gian thực yêu cầu giao tiếp hai chiều.
+- **workload serverless và được chứa trong bộ chứa**: API Gateway tích hợp liền mạch với các công nghệ serverless như AWS Lambda, cũng như với workload được đóng gói trong vùng chứa, giúp nó linh hoạt cho nhiều kiến trúc khác nhau.
 
-## Deployment Strategies
+## Bảo mật và xác thực
 
-- **Canary Releases**: Amazon API Gateway allows you to implement **canary release deployment strategies**. With this approach, you deploy a new version of your API to a small subset of users first. If the new version performs well, you gradually roll it out to the rest of the users. This minimizes the risk of impacting your entire user base with potential bugs or performance issues.
-- **Blue-Green Deployment**: Although the blue-green deployment approach (running two environments: blue for the old version and green for the new) is supported, it can add complexity and cost to the deployment process. Canary releases are often a simpler and more cost-effective approach.
+- **Xác thực & ủy quyền**: API Gateway cung cấp hỗ trợ tích hợp để quản lý xác thực và ủy quyền. Bạn có thể tích hợp nó với ** AWS IAM**, ** Cognito Nhóm người dùng** và ** Lambda Authorizers** để bảo mật API của bạn.
+- Khóa **API**: API Gateway cho phép bạn tạo và quản lý các khóa API để kiểm soát quyền truy cập vào API của bạn.
+- **Giới hạn tốc độ**: API Gateway cung cấp khả năng điều tiết các yêu cầu để ngăn chặn phần phụ trợ của bạn bị quá tải. Nó sử dụng thuật toán bucket ** token** để giới hạn cả tốc độ yêu cầu ở trạng thái ổn định và yêu cầu tăng vọt.
 
-## API Versioning
+## Bộ nhớ đệm và tối ưu hóa hiệu suất
 
-- **Version Control**: API Gateway supports versioning, allowing you to manage different versions of your APIs (e.g., v1, v2). This is essential for maintaining backward compatibility while introducing new features or changes.
+- **API Caching**: Bạn có thể kích hoạt ** caching** trong Amazon API Gateway để lưu trữ phản hồi từ các endpoint API của bạn. Điều này làm giảm số lượng yêu cầu được gửi đến phần phụ trợ, cải thiện ** latency** của lệnh gọi API và hiệu suất tổng thể.
+  - **Thời gian tồn tại (TTL)**: Bạn có thể đặt ** TTL** cho các phản hồi được lưu vào bộ nhớ đệm, với mặc định là **300 giây**. TTL tối đa là **3600 giây** và việc đặt TTL thành **0** sẽ vô hiệu hóa bộ nhớ đệm.
+  - **Cache Efficiency**: Bằng cách lưu các phản hồi vào bộ đệm, bạn giảm tải cho phần phụ trợ, cải thiện thời gian phản hồi và giảm chi phí vận hành.
 
-## Advanced Features and Integration Options
+## Chiến lược triển khai
 
-### 1. **Lambda Function Integration**
+- **Canary phát hành**: Amazon API Gateway cho phép bạn thực hiện ** chiến lược triển khai phát hành canary**. Với phương pháp này, trước tiên bạn sẽ triển khai phiên bản API mới cho một nhóm nhỏ người dùng. Nếu phiên bản mới hoạt động tốt, bạn sẽ dần dần triển khai nó cho những người dùng còn lại. Điều này giảm thiểu rủi ro tác động đến toàn bộ cơ sở người dùng của bạn với các lỗi tiềm ẩn hoặc vấn đề về hiệu suất.
+- **Triển khai xanh lam-xanh**: Mặc dù phương pháp triển khai xanh lam-xanh lục (chạy hai môi trường: xanh lam cho phiên bản cũ và xanh lục cho phiên bản mới) được hỗ trợ, nhưng nó có thể làm tăng thêm độ phức tạp và chi phí cho quá trình triển khai. Việc phát hành Canary thường là cách tiếp cận đơn giản hơn và tiết kiệm chi phí hơn.
 
-- **Invoke Lambda Functions**: API Gateway provides an easy way to invoke **AWS Lambda functions** via HTTP requests. This integration is ideal for serverless applications where you can expose a **REST API** backed by **AWS Lambda**.
-- **Serverless Data Ingestion**: This is a perfect solution for serverless architectures, where you don’t need to manage infrastructure.
+## Phiên bản API
 
-### 2. **Expose HTTP Endpoints**
+- **Version Control**: API Gateway hỗ trợ lập phiên bản, cho phép bạn quản lý các phiên bản API khác nhau của mình (ví dụ: v1, v2). Điều này rất cần thiết để duy trì khả năng tương thích ngược trong khi giới thiệu các tính năng hoặc thay đổi mới.
 
-- **Backend HTTP APIs**: API Gateway allows you to expose **HTTP endpoints** in the backend. For example, you can expose an internal HTTP API hosted on-premise or behind an **Application Load Balancer**.
-- **Use Cases**: You may need to add additional features like **rate limiting**, **caching**, **user authentication**, and **API keys** to these HTTP APIs.
+## Các tính năng nâng cao và tùy chọn tích hợp
 
-### 3. **Expose Any AWS Service**
+### 1. Tích hợp chức năng **Lambda**
 
-- **Service Integration**: API Gateway can expose **AWS services** via APIs. For example, you can start an **AWS Step Functions** workflow or post a message to **Amazon SQS** using API Gateway.
-- **Why?**: This helps with adding **authentication**, controlling **rate limits**, and deploying services publicly or privately.
+- **Gọi các hàm Lambda**: API Gateway cung cấp một cách dễ dàng để gọi các hàm ** AWS Lambda** thông qua các yêu cầu HTTP. Sự tích hợp này lý tưởng cho các ứng dụng serverless nơi bạn có thể hiển thị ** REST API** được hỗ trợ bởi ** AWS Lambda**.
+- **Nhập dữ liệu serverless**: Đây là giải pháp hoàn hảo cho kiến trúc serverless, nơi bạn không cần quản lý cơ sở hạ tầng.
 
-## User Authentication
+### 2. **Cung cấp endpoint HTTP**
 
-API Gateway offers various options for user authentication:
+- **API HTTP phụ trợ**: API Gateway cho phép bạn phơi bày ** endpoint HTTP** ở phần phụ trợ. Ví dụ: bạn có thể hiển thị API HTTP nội bộ được lưu trữ tại chỗ hoặc đằng sau ** Application Load Balancer**.
+- **Use Cases**: Bạn có thể cần thêm các tính năng bổ sung như ** giới hạn tốc độ**, ** caching**, ** xác thực người dùng** và khóa ** API** vào các API HTTP này.
 
-- **IAM Roles**: Suitable for internal applications that require AWS-level permissions.
-- **Amazon Cognito**: Ideal for external users (e.g., mobile app users) requiring identity management and authentication.
-- **Custom Authorizer**: You can implement your own custom logic for authorization using Lambda functions.
+### 3. **Expose Bất kỳ Dịch vụ AWS nào**
 
-## Custom Domain Name
+- **Service Integration**: API Gateway có thể hiển thị các dịch vụ ** AWS** thông qua API. Ví dụ: bạn có thể bắt đầu quy trình làm việc ** AWS Step Functions** hoặc đăng thông báo lên ** Amazon SQS** bằng API Gateway.
+- **Tại sao?**: Điều này giúp thêm ** xác thực**, kiểm soát ** giới hạn tỷ lệ**và triển khai các dịch vụ công khai hoặc riêng tư.
 
-- **HTTPS Security**: API Gateway allows you to set up custom **domain names** with HTTPS security through integration with **AWS Certificate Manager (ACM)**.
-  - If using an **Edge-Optimized** endpoint, the certificate must reside in **us-east-1**.
-  - For **Regional** endpoints, the certificate must be in the API Gateway region.
-  - You must also configure a **CNAME** or **A-alias** record in **Route 53**.
+## Xác thực người dùng
 
-## Use Cases
+API Gateway cung cấp nhiều tùy chọn khác nhau để xác thực người dùng:
 
-1. **Serverless Data Ingestion**: API Gateway is commonly used in serverless architectures for **data ingestion** endpoints. Combined with AWS Lambda, you can quickly set up data pipelines without the need for managing infrastructure.
-2. **Real-Time Communication**: With **WebSocket APIs**, you can build real-time applications such as **chat apps**, **live notifications**, and **streaming services**.
-3. **Microservices Architectures**: API Gateway is ideal for **microservices** that need a unified entry point to route traffic between services. It acts as a **reverse proxy** for different backend services, simplifying service communication and access management.
-4. **Mobile and Web Applications**: API Gateway can be used to handle requests from **mobile** and **web apps**, providing a secure and scalable way to expose backend services to users.
+- **IAM Roles**: Thích hợp cho các ứng dụng nội bộ yêu cầu quyền cấp AWS.
+- **Amazon Cognito**: Lý tưởng cho người dùng bên ngoài (ví dụ: người dùng ứng dụng di động) yêu cầu quản lý và xác thực danh tính.
+- **Custom Authorizer**: Bạn có thể triển khai logic tùy chỉnh của riêng mình để ủy quyền bằng cách sử dụng các hàm Lambda.
 
-## Benefits
+## Tên miền tùy chỉnh
 
-- **Fully Managed**: API Gateway is fully managed, so you don’t need to worry about provisioning, scaling, or maintaining infrastructure.
-- **Scalable**: API Gateway can scale automatically to handle any amount of traffic, making it suitable for applications of all sizes.
-- **Cost-Effective**: With features like caching, API Gateway helps reduce backend load, leading to lower operational costs. You only pay for the requests you make and the data transfer.
-- **Integration with AWS Services**: API Gateway integrates easily with other AWS services like Lambda, S3, DynamoDB, and more, enabling you to build robust and complex serverless architectures.
-- **Low Latency**: By enabling caching and throttling, API Gateway helps ensure low-latency responses even under high traffic loads.
+- **HTTPS Security**: API Gateway cho phép bạn thiết lập tên miền ** tùy chỉnh** với bảo mật HTTPS thông qua tích hợp với ** AWS Trình quản lý chứng chỉ (ACM)**.
+  - Nếu sử dụng endpoint **Edge-Optimized**, chứng chỉ phải nằm trong ** us-east-1**.
+  - Đối với các endpoint **Regional**, chứng chỉ phải nằm trong vùng API Gateway.
+  - Bạn cũng phải định cấu hình bản ghi **CNAME** hoặc ** A-alias** trong ** Route 53**.
 
-## Summary Table
+## Trường hợp sử dụng
 
-| **Feature**                      | **Description**                                                              |
+1. **Nhập dữ liệu serverless**: API Gateway thường được sử dụng trong kiến trúc serverless cho các endpoint ** nhập dữ liệu**. Kết hợp với AWS Lambda, bạn có thể nhanh chóng thiết lập đường ống dữ liệu mà không cần quản lý cơ sở hạ tầng.
+2. **Giao tiếp thời gian thực**: Với ** API WebSocket**, bạn có thể xây dựng các ứng dụng thời gian thực như ** ứng dụng trò chuyện**, ** thông báo trực tiếp**và ** dịch vụ phát trực tuyến**.
+3. **Kiến trúc microservices**: API Gateway lý tưởng cho ** dịch vụ vi mô** cần một điểm vào thống nhất để định tuyến lưu lượng giữa các dịch vụ. Nó hoạt động như một ** proxy ngược** dành cho các dịch vụ phụ trợ khác nhau, đơn giản hóa việc liên lạc dịch vụ và quản lý quyền truy cập.
+4. **Ứng dụng web và di động**: API Gateway có thể được sử dụng để xử lý các yêu cầu từ ** mobile** và ** ứng dụng web**, cung cấp một cách an toàn và có thể mở rộng để hiển thị các dịch vụ phụ trợ cho người dùng.
+
+## Lợi ích
+
+- **Được quản lý hoàn toàn**: API Gateway được quản lý hoàn toàn nên bạn không cần phải lo lắng về việc cung cấp, mở rộng quy mô hoặc bảo trì cơ sở hạ tầng.
+- **Scalable**: API Gateway có thể tự động mở rộng quy mô để xử lý mọi lưu lượng truy cập, giúp nó phù hợp với các ứng dụng thuộc mọi quy mô.
+- **Hiệu quả về chi phí**: Với các tính năng như bộ nhớ đệm, API Gateway giúp giảm tải phụ trợ, dẫn đến chi phí vận hành thấp hơn. Bạn chỉ trả tiền cho những yêu cầu bạn thực hiện và việc truyền dữ liệu.
+- **Tích hợp với các dịch vụ AWS**: API Gateway tích hợp dễ dàng với các dịch vụ AWS khác như Lambda, S3, DynamoDB, v.v., cho phép bạn xây dựng các kiến trúc serverless mạnh mẽ và phức tạp.
+- **Độ trễ thấp**: Bằng cách bật bộ nhớ đệm và điều tiết, API Gateway giúp đảm bảo phản hồi có độ trễ thấp ngay cả khi lưu lượng truy cập cao.
+
+## Bảng tóm tắt
+
+| **Tính năng**                      | ** Mô tả**                                                              |
 |-----------------------------------|------------------------------------------------------------------------------|
-| **Fully Managed**                 | API Gateway is fully managed, requiring no infrastructure management.        |
-| **API Types**                     | Supports both RESTful and WebSocket APIs.                                     |
-| **Security**                      | Supports authentication via **IAM**, **Cognito**, and **Lambda Authorizers**.|
-| **API Keys**                      | Can create and manage API keys for controlling access to APIs.               |
-| **Throttling**                    | Throttles requests using a **token bucket algorithm** to prevent overload.    |
-| **API Caching**                   | Caches API responses to improve performance and reduce backend load.         |
-| **Versioning**                    | Supports API versioning (e.g., v1, v2) for managing updates.                 |
-| **Deployment Strategies**         | Supports **Canary Releases** and **Blue-Green Deployments**.                  |
-| **Swagger/OpenAPI Support**       | Import **Swagger** or **OpenAPI** specifications to define APIs quickly.     |
-| **Monitoring**                    | Integration with **Amazon CloudWatch** for metrics and logging.               |
+| **Được quản lý hoàn toàn**                 | API Gateway được quản lý hoàn toàn, không yêu cầu quản lý cơ sở hạ tầng.        |
+| **Các loại API**                     | Hỗ trợ cả API RESTful và WebSocket.                                     |
+| **Bảo mật**                      | Hỗ trợ xác thực thông qua ** IAM**, ** Cognito** và ** Lambda Authorizers**.|
+| **Khóa API**                      | Có thể tạo và quản lý khóa API để kiểm soát quyền truy cập vào API.               |
+| **Giới hạn tốc độ**                    | Yêu cầu điều tiết bằng cách sử dụng thuật toán bucket ** token** để tránh quá tải.    |
+| Bộ nhớ đệm **API**                   | Lưu trữ phản hồi API để cải thiện hiệu suất và giảm tải phụ trợ.         |
+| **Phiên bản**                    | Hỗ trợ lập phiên bản API (ví dụ: v1, v2) để quản lý các bản cập nhật.                 |
+| **Chiến lược triển khai**         | Hỗ trợ ** Canary phát hành** và ** Triển khai Blue-Green**.                  |
+| **Hỗ trợ Swagger/OpenAPI**       | Nhập thông số kỹ thuật ** Swagger** hoặc ** OpenAPI** để xác định API nhanh chóng.     |
+| **Giám sát**                    | Tích hợp với ** Amazon CloudWatch** để đo số liệu và ghi log.               |
